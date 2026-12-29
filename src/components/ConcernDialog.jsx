@@ -24,7 +24,7 @@ function ConcernForm({ onClose }) {
     e.preventDefault()
     sendConcern({ kind, note: note.trim(), named })
     onClose()
-    notify('Sent to Alex privately.', { actionLabel: 'Undo', onAction: () => { takeBackConcern(); focusOn('resp-title') } })
+    notify('Sent to Alex privately.', { actionLabel: 'Undo', onAction: () => { takeBackConcern(); focusOn('your-flight') } })
     focusOn('concern-title')
   }
 

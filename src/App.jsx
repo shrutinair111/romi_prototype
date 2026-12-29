@@ -71,8 +71,9 @@ function SkipLink() {
 
 function GlobalToast() {
   const { toast, dismissToast } = useApp()
-  // A message for one person must not follow the demo over to the other person's side.
-  const side = /^\/(trip|new)/.test(useLocation().pathname) ? 'organizer' : 'traveler'
+  // A message for one person must not follow the demo to the other person's side, or home.
+  const { pathname } = useLocation()
+  const side = pathname === '/' ? 'home' : /^\/(trip|new)/.test(pathname) ? 'organizer' : 'traveler'
   useEffect(() => dismissToast, [side, dismissToast])
   return <Toast toast={toast} onDismiss={dismissToast} />
 }

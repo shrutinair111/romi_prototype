@@ -175,6 +175,11 @@ await test('Private note: anonymous, organizer only, keep the package', async (p
   await press(p, 'Tell Alex privately')
   assert.equal(await focusText(p), 'Alex has your note')
   assert.match(await p.locator('.toast-region').innerText(), /Sent to Alex privately/)
+  // There is a way out, and a way back in.
+  await press(p, 'Done', 'link')
+  assert.match(p.url(), /#\/$/)
+  await press(p, /Alex is deciding/, 'link')
+  assert.equal(await p.locator('h1').innerText(), 'Alex has your note')
   await go(p, '/trip')
   assert.match(await text(p), /One traveler can't make/)
   assert.doesNotMatch(await p.locator('.next').innerText(), /Marcus/)
@@ -208,6 +213,26 @@ await test('Private note: explore other dates, nothing moves until locked', asyn
   assert.match(await text(p), /For Mar\s21\s–.?\s28/)
   await go(p, '/approve')
   assert.match(await text(p), /Alex is choosing/)
+})
+
+await test('Private note: update dates, then take it back', async (p) => {
+  await p.goto(`${URL_}/approve`)
+  await press(p, "This doesn't work for me")
+  await press(p, 'Tell Alex privately')
+  await press(p, /^Update/, 'link')
+  const a = p.getByRole('group', { name: /Window A/ })
+  assert.equal(await a.getByLabel(/Can't do it/).isChecked(), true)
+  await p.getByRole('group', { name: /Window B/ }).getByLabel(/Yes, I'm free/).check()
+  await press(p, 'Save and go back')
+  assert.equal(await p.locator('h1').innerText(), 'Alex has your note')
+  await press(p, 'Take it back')
+  assert.equal(await focusText(p), 'Your flight to Barcelona')
+  assert.equal(await p.getByRole('button', { name: 'Approve this flight' }).count(), 1)
+  await go(p, '/availability')
+  assert.equal(await a.getByLabel(/Yes, I'm free/).isChecked(), true)
+  await go(p, '/approve')
+  await press(p, 'Exit', 'link')
+  assert.match(p.url(), /#\/$/)
 })
 
 await test('Name is shared only when the traveler turns it on', async (p) => {

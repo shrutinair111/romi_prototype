@@ -12,23 +12,25 @@ const OPTIONS = [
 ]
 
 export default function Availability() {
-  const { availability: saved, setAvailability, stats, log, notify } = useTraveler()
+  const { concern, availability: saved, setAvailability, stats, log, notify } = useTraveler()
   const navigate = useNavigate()
   const preview = usePreviewState()
   const availability = preview === 'empty' ? {} : preview === 'success' ? { A: 'yes', B: 'maybe', C: 'no' } : saved
   const answered = windows.filter((w) => availability[w.id]).length
   const missing = windows.filter((w) => !availability[w.id]).map((w) => `Window ${w.id}`)
 
+  // Coming from a private note, this is a quick edit, so go straight back instead of through the steps.
+  const editing = !!concern
   const submit = () => {
     log('romi', 'updated the date counts')
     notify('Availability saved. Alex only sees group counts.')
-    navigate('/budget')
+    navigate(editing ? '/approve' : '/budget')
   }
 
   return (
     <Layout
       step={0}
-      backTo="/join"
+      backTo={editing ? '/approve' : '/join'}
       progress={{ done: stats.dates, total: stats.total, label: 'have submitted availability' }}
       actions={
         <>
@@ -38,8 +40,8 @@ export default function Availability() {
             {missing.length > 0 && ` ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} still blank, you can submit now and answer later.`}
           </p>
           <div className="action-bar__buttons">
-            <Button to="/join" variant="secondary">Back</Button>
-            <Button onClick={submit} disabled={answered === 0}>Submit and continue</Button>
+            <Button to={editing ? '/approve' : '/join'} variant="secondary">Back</Button>
+            <Button onClick={submit} disabled={answered === 0}>{editing ? 'Save and go back' : 'Submit and continue'}</Button>
           </div>
         </>
       }

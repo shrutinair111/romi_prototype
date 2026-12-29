@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorText, Logo } from '../../components/ui.jsx'
 import { features, trip } from '../../data.js'
+import { useApp } from '../../state.jsx'
 
 const ICONS = {
   dates: <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
@@ -16,6 +17,9 @@ export default function Welcome() {
   const [code, setCode] = useState('')
   const [error, setError] = useState(usePreviewState() === 'error' ? "We couldn't find that trip. Check the code with your organizer." : '')
   const navigate = useNavigate()
+  // Anyone who already answered can leave and find their way back.
+  const { trip: current, prefs, concern, approval } = useApp()
+  const status = concern?.status === 'kept' ? 'Alex replied to your note' : concern ? 'Alex is deciding' : approval ? "You approved, waiting on the group" : prefs.saved ? "You're all set for now" : null
 
   const join = (e) => {
     e.preventDefault()
@@ -44,6 +48,12 @@ export default function Welcome() {
             Romi aligns dates, multi-origin flights, and budgets for everyone in your group, without the 47-message thread.
             One shared surface. No more chasing.
           </p>
+          {status && (
+            <Link to="/approve" className="welcome__resume">
+              <span><strong className="block">{current.name}</strong><span className="small">{status}</span></span>
+              <span className="strong">Open</span>
+            </Link>
+          )}
           <Link to="/new/basics" className="btn btn--light btn--block">
             Create a trip
           </Link>

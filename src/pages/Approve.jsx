@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import ConcernDialog from '../components/ConcernDialog.jsx'
+import ConcernDialog, { concernText } from '../components/ConcernDialog.jsx'
 import { Icon } from '../components/icons.jsx'
 import Layout from '../components/Layout.jsx'
 import { EmptyState, usePreviewState } from '../components/states.jsx'
@@ -91,7 +91,7 @@ function BoardingPass() {
 }
 
 export default function Approve() {
-  const { approval, setApproval, undoLeft, concern, takeBackConcern, packageSent, playToApproval, prefs, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
+  const { approval, setApproval, undoLeft, profile, concern, takeBackConcern, packageSent, playToApproval, prefs, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
   const waiting = usePreviewState() === 'empty' || !packageSent
   const [mode, setMode] = useState(null) // null | 'note'
   const [note, setNote] = useState('')
@@ -99,6 +99,7 @@ export default function Approve() {
   const closeConcern = useCallback(() => setConcernOpen(false), [])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const backRef = useRef(null)
+  const traveler = profile.name.trim().split(' ')[0]
   const approvedCount = stats.approved
 
   const closeDialog = useCallback(() => setConfirmOpen(false), [])
@@ -128,10 +129,51 @@ export default function Approve() {
     )
   }
 
+  // The note is sent, so the page changes job: say it landed, say what happens next, and let them leave.
+  if (concern && concern.status !== 'kept' && approval !== 'approved') {
+    return (
+      <Layout
+        title={trip.name}
+        actions={
+          <>
+            <Button variant="ghost" to="/trip/flights">See Alex's side (demo)</Button>
+            <div className="action-bar__buttons">
+              <Button to="/">Done</Button>
+            </div>
+          </>
+        }
+      >
+        <h1 id="concern-title">Alex has your note</h1>
+        <p className="lede">You're done for now. We'll tell you what Alex decides, and nothing is booked until you approve it.</p>
+        <section className="concern-preview" aria-labelledby="sent-note">
+          <h2 id="sent-note" className="h4">What Alex sees</h2>
+          <p>{concernText(concern, traveler, trip.dates, selectedPackage)}.</p>
+          {concern.note && <p>"{concern.note}"</p>}
+          <p className="small">{concern.named ? 'Sent with your name.' : 'Sent without your name.'} The rest of the group hasn't been told.</p>
+        </section>
+        <section aria-labelledby="help-title">
+          <h2 id="help-title" className="h3">Want to do more?</h2>
+          <ul className="rows">
+            <li>
+              <span className="rows__text"><span className="strong block">Update which dates work</span><span className="small">Helps Alex find dates that include you.</span></span>
+              <Button size="sm" variant="secondary" to="/availability">Update<span className="sr-only"> my dates</span></Button>
+            </li>
+            <li>
+              <span className="rows__text"><span className="strong block">Changed your mind?</span><span className="small">Alex will no longer see the note.</span></span>
+              <Button size="sm" variant="secondary" onClick={() => { takeBackConcern(); notify('Note taken back. Alex no longer sees it.'); focusOn('your-flight') }}>Take it back</Button>
+            </li>
+          </ul>
+        </section>
+      </Layout>
+    )
+  }
+
   return (
     <Layout
       actions={
-        approval !== 'approved' && (!concern || concern.status === 'kept') && (
+        approval === 'approved' ? (
+          <div className="action-bar__buttons"><Button to="/">Done</Button></div>
+        ) : (!concern || concern.status === 'kept') && (
           <>
             {concern ? <p className="action-bar__status">Nothing is booked until you confirm.</p> : <Button variant="ghost" onClick={() => setConcernOpen(true)}>This doesn't work for me</Button>}
             <div className="action-bar__buttons">
@@ -178,12 +220,6 @@ export default function Approve() {
               </p>
             </div>
             {undoLeft > 0 && <Button variant="secondary" onClick={undo}>Undo</Button>}
-          </div>
-        ) : concern && concern.status !== 'kept' ? (
-          <div className="state">
-            <h3 id="concern-title" className="strong">Alex has your note</h3>
-            <p>Only Alex can see it{concern.named ? ', with your name' : ', without your name'}. Nothing is booked while they decide, and the group hasn't been told.</p>
-            <Button variant="secondary" onClick={() => { takeBackConcern(); notify('Note taken back. Alex no longer sees it.'); focusOn('resp-title') }}>Take it back</Button>
           </div>
         ) : (
           <div className="response-actions">

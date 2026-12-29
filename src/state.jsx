@@ -86,7 +86,6 @@ export function AppProvider({ children }) {
 
   const offerKey = `${datesLocked}-${selectedPackage}`
   const concern = packageSent && !preview && concernState?.key === offerKey ? concernState : null
-  const cannotMake = concern && concern.kind !== 'flights' ? datesLocked : null
 
   // Travelers with Marcus's live status merged in.
   const travelers = useMemo(() => {
@@ -96,7 +95,7 @@ export function AppProvider({ children }) {
         const budgetState = budget.saved ? 'done' : budget.skipped ? 'skipped' : 'pending'
         const note = budgetState === 'pending' ? 'Joined 2d ago · budget still open' : 'Joined 2d ago'
         const name = profile.name.trim() || p.name
-        return { ...p, name, initial: name[0].toUpperCase(), contact: profile.contact || p.contact, availability: cannotMake ? { ...availability, [cannotMake]: 'no' } : availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
+        return { ...p, name, initial: name[0].toUpperCase(), contact: profile.contact || p.contact, availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
       }),
       ...added.map((a, i) => ({
         ...a,
@@ -115,7 +114,7 @@ export function AppProvider({ children }) {
     if (allDone) return live.map((t) => ({ ...t, joined: 'yes', availability: { A: 'yes', B: 'maybe', C: 'maybe', ...t.availability }, budget: 'done', flight: true, note: 'All set' }))
     return live
   },
-    [nobody, allDone, pathname, cannotMake, profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
+    [nobody, allDone, pathname, profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
   )
 
   const approval = approvedPreview || (packageSent && approvedFor?.key === offerKey) ? 'approved' : null
@@ -202,16 +201,22 @@ export function AppProvider({ children }) {
   const sendConcern = useCallback(
     (c) => {
       setApprovedFor(null)
-      setConcern({ ...c, status: 'open', key: offerKey })
+      // "The dates don't work" is also an answer, so the counts change with it.
+      // Keep the old answer so taking the note back restores it.
+      const window = c.kind === 'flights' ? null : datesLocked
+      setConcern({ ...c, status: 'open', key: offerKey, before: window && { window, answer: availability[window] } })
+      if (window) setAvailability((a) => ({ ...a, [window]: 'no' }))
       // The feed never names who wrote in, even though the store knows.
       log('romi', 'passed you a private note')
     },
-    [offerKey, log],
+    [offerKey, datesLocked, availability, log],
   )
+  const before = concernState?.before
   const takeBackConcern = useCallback(() => {
+    if (before) setAvailability((a) => ({ ...a, [before.window]: before.answer }))
     setConcern(null)
     setActivity((a) => a.filter((x) => x.text !== 'passed you a private note'))
-  }, [])
+  }, [before])
   const resolveConcern = useCallback((status) => setConcern((c) => c && { ...c, status }), [])
 
   // Jump the shared story to the moment a flight is with the group. Used by the screen index.

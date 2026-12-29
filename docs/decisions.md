@@ -15,3 +15,7 @@
 **States are previewed with `?state=`.** There is no backend to fail, so faking random errors would be dishonest. The parameter changes what a screen reads, never what is stored.
 
 **Suggestions are a formula.** Dates are scored by who is free, who is a maybe, then cost. The interface says so, and says it runs on sample data.
+
+**Budget categories set the total, not the other way round only.** Moving one category leaves the other three alone and changes the total. The range at the top still scales everything. The alternative was to keep the total fixed and shrink the others, but then bars you didn't touch would move. The math is in `src/budget.js`, and the parts always add up.
+
+**Sending a private note ends the task.** The page changes to "Alex has your note", with Done, a way to update dates, and a way to take it back. Saying the dates don't work also changes that answer to "can't go", and taking the note back restores the old one.

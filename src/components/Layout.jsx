@@ -103,6 +103,8 @@ export default function Layout({ step, progress, backTo, title, actions, childre
               <Logo height={32} />
             </Link>
           )}
+          {/* Screens outside the three steps have no Back, so they always offer a way out. */}
+          {!backTo && <Link to="/" className="topbar__exit">Exit</Link>}
           {isStep && <Stepper current={step} />}
           <p className="topbar__count">
             {isStep ? (

@@ -226,3 +226,9 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
 .chip:has(.chip__check) { padding-right: var(--space-6); }
 .chip__check { position: absolute; top: var(--space-2); right: var(--space-2); display: inline-flex; color: var(--on-dark); visibility: hidden; }
 .chip:has(input:checked) .chip__check { visibility: visible; }
+
+/* Ways out and back in */
+.topbar__exit { order: 3; display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); min-height: var(--target); color: var(--ink); font-size: var(--text-sm); font-weight: var(--bold); }
+.welcome__resume { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; padding: var(--space-3) var(--space-4); border: 1px solid var(--on-dark-2); border-radius: var(--radius-lg); background: var(--on-dark-fill); color: var(--on-dark); text-decoration: none; }
+.welcome__resume:hover .strong { text-decoration: underline; }
+.welcome__resume .small, .welcome__resume .strong { color: var(--on-dark); }
