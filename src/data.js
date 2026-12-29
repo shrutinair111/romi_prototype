@@ -1,4 +1,5 @@
 // Single source of truth for the prototype scenario (audit fix C2).
+// Short dates use non-breaking spaces so "Mar 14 – 21" never splits across lines.
 // Every screen reads from here so dates, nights, people and flights never disagree.
 
 // Fixed "today" so the countdown and timestamps stay stable in demos.
@@ -27,9 +28,9 @@ export const otherTrips = [
 
 // ---------- Traveler flow ----------
 export const windows = [
-  { id: 'A', start: '2026-03-14', label: 'Mar 14 – Mar 21, 2026', short: 'Mar 14 – 21', detail: 'Sat → Sat · 7 nights', flight: '~$480', flightNote: 'incl. weekend departure', price: 480, popular: true },
-  { id: 'B', start: '2026-03-21', label: 'Mar 21 – Mar 28, 2026', short: 'Mar 21 – 28', detail: 'Sat → Sat · 7 nights', flight: '~$520', flightNote: 'Sat-Sat sweet spot', price: 520 },
-  { id: 'C', start: '2026-04-04', label: 'Apr 4 – Apr 11, 2026', short: 'Apr 4 – 11', detail: 'Sat → Sat · 7 nights · Easter week', flight: '~$610', flightNote: 'Easter week, pricier', price: 610 },
+  { id: 'A', start: '2026-03-14', label: 'Mar 14 – Mar 21, 2026', short: 'Mar 14 – 21', detail: 'Sat to Sat · 7 nights', flight: '~$480', flightNote: 'incl. weekend departure', price: 480, popular: true },
+  { id: 'B', start: '2026-03-21', label: 'Mar 21 – Mar 28, 2026', short: 'Mar 21 – 28', detail: 'Sat to Sat · 7 nights', flight: '~$520', flightNote: 'Sat-Sat sweet spot', price: 520 },
+  { id: 'C', start: '2026-04-04', label: 'Apr 4 – Apr 11, 2026', short: 'Apr 4 – 11', detail: 'Sat to Sat · 7 nights · Easter week', flight: '~$610', flightNote: 'Easter week, pricier', price: 610 },
 ]
 
 // What a round trip on this route usually costs per person (sample data).
@@ -49,10 +50,10 @@ export const budgetLimits = { min: 200, max: 2500, step: 50 }
 // Share of a traveler's total budget each category typically takes in Barcelona in March.
 // The breakdown on the budget screen is computed from the traveler's own range.
 export const breakdown = [
-  { id: 'flights', label: 'Flights', share: 0.45, icon: '✈' },
-  { id: 'stay', label: 'Accommodation', sub: 'per person, shared', share: 0.28, icon: '⌂' },
-  { id: 'activities', label: 'Activities', share: 0.12, icon: '◎' },
-  { id: 'food', label: 'Food & transit', share: 0.15, icon: '◇' },
+  { id: 'flights', label: 'Flights', share: 0.45 },
+  { id: 'stay', label: 'Accommodation', sub: 'per person, shared', share: 0.28 },
+  { id: 'activities', label: 'Activities', share: 0.12 },
+  { id: 'food', label: 'Food & transit', share: 0.15 },
 ]
 
 export const arrivalTimes = [

@@ -1,26 +1,25 @@
 import { useCallback, useState } from 'react'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
-import { Avatar, Button, Dialog, ErrorText, Switch } from '../../components/ui.jsx'
+import { Avatar, Button, Dialog, ErrorText, Switch, listNames } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 import { copyText } from './NewTravelers.jsx'
 import { personStates } from './Overview.jsx'
 
 const BADGE = {
-  done: ['✓ Done', 'green'],
+  done: ['Done', 'green'],
   skipped: ['Skipped', 'gray'],
   pending: ['Pending', 'orange'],
-  no: ['—', 'none'],
+  no: ['Not yet', 'gray'],
 }
 
 function StatusBadge({ state }) {
   const [text, tone] = BADGE[state]
-  if (tone === 'none') return <span className="muted" aria-label="Not started">—</span>
   return <span className={`status-pill status-pill--${tone}`}>{text}</span>
 }
 
 function JoinedBadge({ joined }) {
-  if (joined === 'yes') return <span className="status-pill status-pill--green">✓ Joined</span>
+  if (joined === 'yes') return <span className="status-pill status-pill--green">Joined</span>
   if (joined === 'invite') return <span className="status-pill status-pill--teal">Invite sent</span>
   return <span className="status-pill status-pill--red">Not opened</span>
 }
@@ -93,11 +92,11 @@ export default function Travelers() {
   return (
     <OrgLayout
       title="Travelers"
-      badge={<span className="count-pill">{travelers.length} people</span>}
+      lede={`${stats.joined} of ${travelers.length} have joined ${trip.name}.`}
       actions={
         <>
           <Button variant="secondary" onClick={() => copyText(`https://${trip.link}`, notify, 'Trip link copied')}>Copy trip link</Button>
-          <Button onClick={() => setAdding(true)}>+ Add traveler</Button>
+          <Button variant="secondary" onClick={() => setAdding(true)}>Add traveler</Button>
         </>
       }
       aside={
@@ -128,9 +127,8 @@ export default function Travelers() {
             </div>
           </div>
           <section aria-labelledby="drop-title">
-            <h2 id="drop-title" className="eyebrow eyebrow--orange">For drop-in invites</h2>
+            <h2 id="drop-title" className="eyebrow">Trip code</h2>
             <div className="code-card">
-              <p className="strong">Don't have a link?</p>
               <p className="muted small">Anyone with the trip code can join. Pin it in your group chat:</p>
               <button type="button" className="code-card__code" onClick={() => copyText(trip.code, notify, 'Trip code copied')}>
                 {trip.code}<span className="sr-only"> (copy trip code)</span>
@@ -140,13 +138,15 @@ export default function Travelers() {
         </>
       }
     >
-      <section className="share-card share-card--compact" aria-label="Shareable trip link">
-        <span className="share-card__link">
-          <span className="eyebrow">Shareable trip link</span>
-          <span className="block">romi.app/join/<strong>{trip.code}</strong></span>
-        </span>
-        <Button size="sm" onClick={() => copyText(`https://${trip.link}`, notify)}>Copy</Button>
-      </section>
+      {nudgeable.length > 0 && (
+        <section className="next" aria-labelledby="nudge-all">
+          <div>
+            <h2 id="nudge-all">{nudgeable.length} {nudgeable.length > 1 ? "travelers haven't" : "traveler hasn't"} finished</h2>
+            <p>Send a friendly nudge to {listNames(nudgeable.map((t) => t.name.split(' ')[0]))}. You see the message before it goes.</p>
+          </div>
+          <Button onClick={() => setNudgeFor(nudgeable)}>Nudge {nudgeable.length > 1 ? 'them' : nudgeable[0].name.split(' ')[0]}</Button>
+        </section>
+      )}
 
       <div className="table-card">
         <table className="people-table">
@@ -172,7 +172,7 @@ export default function Travelers() {
                       <Avatar person={t} />
                       <span>
                         <span className="strong block">
-                          {t.name} {t.you && <span className="you-tag">You</span>}
+                          {t.name}{t.you && ' (you)'}
                         </span>
                         <span className="muted small block">{t.contact}</span>
                         {!t.you && <span className="muted small block person-cell__note">{t.resent ? 'Invite re-sent just now' : t.nudged ? 'Nudged just now' : t.note}</span>}
@@ -186,15 +186,15 @@ export default function Travelers() {
                   <td className="people-table__action">
                     {t.joined !== 'yes' ? (
                       <Button size="sm" variant="secondary" onClick={() => resend(t)} disabled={t.resent}>
-                        {t.resent ? 'Sent ✓' : 'Re-send invite'}
+                        {t.resent ? 'Sent' : 'Re-send invite'}
                         <span className="sr-only"> to {first}</span>
                       </Button>
                     ) : needs ? (
-                      <Button size="sm" onClick={() => setNudgeFor([t])}>
+                      <Button size="sm" variant="secondary" onClick={() => setNudgeFor([t])}>
                         Nudge<span className="sr-only"> {first}</span>
                       </Button>
                     ) : (
-                      <span className="muted" aria-label="No action needed">—</span>
+                      <span className="sr-only">No action needed</span>
                     )}
                   </td>
                 </tr>
@@ -203,19 +203,6 @@ export default function Travelers() {
           </tbody>
         </table>
       </div>
-
-      {nudgeable.length > 0 && (
-        <div className="nudge-banner">
-          <span className="nudge-banner__icon" aria-hidden="true">🔔</span>
-          <div>
-            <p className="strong">{nudgeable.length} traveler{nudgeable.length > 1 ? 's haven’t' : ' hasn’t'} finished their answers.</p>
-            <p className="small">
-              Romi can ping {nudgeable.map((t) => t.name.split(' ')[0]).join(' and ')} for you.{autoRemind && ' Last auto-nudge: 18 hours ago.'}
-            </p>
-          </div>
-          <Button onClick={() => setNudgeFor(nudgeable)}>Nudge all pending</Button>
-        </div>
-      )}
 
       <NudgeDialog people={nudgeFor} onClose={closeNudge} />
       <AddTravelerDialog open={adding} onClose={closeAdd} />

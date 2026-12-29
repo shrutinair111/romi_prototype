@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../state.jsx'
-import { Dialog } from './ui.jsx'
-
-const listNames = (names) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+import { Dialog, listNames } from './ui.jsx'
 
 function NudgeBody({ people, onClose }) {
   const { trip, setNudged, notify, log } = useApp()

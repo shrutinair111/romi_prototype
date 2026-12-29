@@ -137,3 +137,18 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
   .rows li { flex-wrap: wrap; }
   .rows li .btn { width: 100%; }
 }
+
+.window__price { flex: none; color: var(--ink-2); }
+.window__price strong { color: var(--ink); }
+.window { border-width: 1px; }
+.window--empty { border: 1px solid var(--control); }
+[hidden] { display: none !important; }
+.h4 { font: var(--bold) var(--text-md)/1.4 var(--font); color: var(--ink); }
+.join-card__logo { display: inline-flex; align-items: center; min-height: var(--target); margin: -6px 0; }
+.mini-card .btn { margin-top: var(--space-2); }
+.person-cell__note { font-style: normal; }
+.response-actions { margin-top: var(--space-3); }
+@media (max-width: 959px) {
+  .people-table tr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
+  .people-table tbody th, .people-table__action { grid-column: 1 / -1; }
+}

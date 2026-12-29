@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import WizardLayout from '../../components/WizardLayout.jsx'
-import { Button, ErrorText, Eyebrow } from '../../components/ui.jsx'
+import { Button, ErrorText } from '../../components/ui.jsx'
 import { trip } from '../../data.js'
 import { useApp } from '../../state.jsx'
 
@@ -84,7 +84,7 @@ export default function NewTravelers() {
       onNext={() => navigate('/new/tools')}
       aside={
         <>
-          <h2 className="eyebrow eyebrow--orange">For drop-in invites</h2>
+          <h2 className="eyebrow">For drop-in invites</h2>
           <div className="code-card">
             <p className="strong">Don't have a link?</p>
             <p className="muted small">Anyone who missed your message can find this trip with the code.</p>
@@ -104,7 +104,6 @@ export default function NewTravelers() {
         </>
       }
     >
-      <Eyebrow>Step 3 of 4 · Travelers</Eyebrow>
       <h1>Who's coming?</h1>
       <p className="lede">Share the link, drop in emails, or both. Friends don't need a Romi account to join.</p>
 
@@ -114,7 +113,7 @@ export default function NewTravelers() {
           <span className="share-card__link">
             romi.app/join/<strong>{trip.code}</strong>
           </span>
-          <Button onClick={() => copyText(`https://${trip.link}`, notify)}>Copy</Button>
+          <Button variant="secondary" onClick={() => copyText(`https://${trip.link}`, notify)}>Copy</Button>
           <Button
             variant="secondary"
             onClick={() =>
@@ -139,7 +138,7 @@ export default function NewTravelers() {
             <input id="inv-contact" className="input" placeholder="e.g. jamie@email.com" value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} aria-invalid={!!errors.contact} aria-describedby={errors.contact ? 'inv-contact-err' : undefined} />
             {errors.contact && <ErrorText id="inv-contact-err">{errors.contact}</ErrorText>}
           </div>
-          <button type="submit" className="btn btn--primary add-form__btn">+ Add</button>
+          <button type="submit" className="btn btn--secondary add-form__btn">Add</button>
         </div>
       </form>
 
@@ -157,7 +156,7 @@ export default function NewTravelers() {
                 <span className="strong block">{p.name}</span>
                 <span className="muted small">{p.contact}</span>
               </span>
-              <span className="badge badge--green">✓ Added</span>
+              <span className="badge badge--green">Added</span>
               <button type="button" className="icon-btn" aria-label={`Remove ${p.name}`} onClick={() => remove(p)}>
                 ×
               </button>

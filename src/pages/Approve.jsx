@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
+import { Icon } from '../components/icons.jsx'
 import Layout from '../components/Layout.jsx'
-import { Button, Dialog, Eyebrow, focusOn } from '../components/ui.jsx'
+import { Button, Dialog, focusOn } from '../components/ui.jsx'
 import { useTraveler } from '../state.jsx'
 
 const START = 6
@@ -89,7 +90,7 @@ function BoardingPass() {
 
 export default function Approve() {
   const { approval, setApproval, undoLeft, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
-  const [mode, setMode] = useState(null) // 'note' | 'alternative' | null
+  const [mode, setMode] = useState(null) // null | 'note'
   const [note, setNote] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const backRef = useRef(null)
@@ -113,15 +114,24 @@ export default function Approve() {
 
   return (
     <Layout
+      actions={
+        approval !== 'approved' && (
+          <>
+            <p className="action-bar__status">Nothing is booked until you confirm.</p>
+            <div className="action-bar__buttons">
+              <Button onClick={() => setConfirmOpen(true)}>Approve this flight</Button>
+            </div>
+          </>
+        )
+      }
       title={
         <>
-          <span className="hide-sm">{approval === 'approved' ? 'You approved · ' : 'Awaiting your response · '}</span>
-          <strong className="text-orange">{approvedCount} of {trip.travelerCount} approved</strong>
+          <span className="hide-sm">{approval === 'approved' ? 'You approved · ' : 'Your turn · '}</span>
+          <strong>{approvedCount} of {trip.travelerCount} approved</strong>
         </>
       }
-      progress={{ done: approvedCount, total: 5, label: 'have approved their flight' }}
+      progress={{ done: approvedCount, total: trip.travelerCount, label: 'have approved their flight' }}
     >
-      <Eyebrow>Flight review</Eyebrow>
       <h1>Your flight to Barcelona</h1>
 
       <div className="banner">
@@ -139,10 +149,10 @@ export default function Approve() {
       <ArrivalCheck />
 
       <section aria-labelledby="resp-title">
-        <h2 id="resp-title" className="eyebrow">Your response</h2>
+        <h2 id="resp-title" className="h3">Your response</h2>
         {approval === 'approved' ? (
           <div className="approved-card">
-            <span className="approved-card__icon" aria-hidden="true">✓</span>
+            <span className="approved-card__icon" aria-hidden="true"><Icon name="check" /></span>
             <div>
               <h3 id="approved-title" className="strong">You approved this flight</h3>
               <p className="muted small">
@@ -153,65 +163,15 @@ export default function Approve() {
             {undoLeft > 0 && <Button variant="secondary" onClick={undo}>Undo</Button>}
           </div>
         ) : (
-          <div className="stack stack--sm">
-            <button type="button" className="response response--approve" onClick={() => setConfirmOpen(true)}>
-              <span className="response__icon" aria-hidden="true">✓</span>
-              <span>
-                <span className="response__title">Approve this flight</span>
-                <span className="response__note">Opens a final check of the cost and policy before anything is booked.</span>
-              </span>
-              <span aria-hidden="true">→</span>
+          <div className="response-actions">
+            <button type="button" className="btn btn--secondary" aria-expanded={mode === 'note'} aria-controls="note-panel" onClick={() => setMode(mode === 'note' ? null : 'note')}>
+              Add a note for Alex
             </button>
-
-            <button
-              type="button"
-              className="response response--note"
-              aria-expanded={mode === 'note'}
-              aria-controls="note-panel"
-              onClick={() => setMode(mode === 'note' ? null : 'note')}
-            >
-              <span className="response__icon" aria-hidden="true">~</span>
-              <span>
-                <span className="response__title">Approve with a note</span>
-                <span className="response__note">e.g. "Can someone meet me at the apartment?" Alex sees this when locking.</span>
-              </span>
-              <span aria-hidden="true">{mode === 'note' ? '−' : '+'}</span>
-            </button>
-            {mode === 'note' && (
-              <div id="note-panel" className="inline-panel">
-                <label htmlFor="note" className="field__label">Note for Alex</label>
-                <textarea id="note" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-                <Button onClick={() => setConfirmOpen(true)} disabled={!note.trim()}>
-                  Approve with note →
-                </Button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="response response--alt"
-              aria-expanded={mode === 'alternative'}
-              aria-controls="alt-panel"
-              onClick={() => setMode(mode === 'alternative' ? null : 'alternative')}
-            >
-              <span className="response__icon" aria-hidden="true">✗</span>
-              <span>
-                <span className="response__title">This doesn't work, suggest an alternative</span>
-                <span className="response__note">Search flights inside the group's arrival window. Sent back to Alex for review.</span>
-              </span>
-              <span aria-hidden="true">↻</span>
-            </button>
-            {mode === 'alternative' && (
-              <div id="alt-panel" className="inline-panel">
-                <p>
-                  Romi will search for flights from AUS that land between <strong>{f.groupWindow.label}</strong> and stay under
-                  your private budget. Alex gets your suggestion without seeing your budget.
-                </p>
-                <Button variant="secondary" onClick={() => notify('Searching alternatives. We will notify you when options are ready.')}>
-                  Search alternatives
-                </Button>
-              </div>
-            )}
+            <div id="note-panel" className="inline-panel" hidden={mode !== 'note'}>
+              <label htmlFor="note" className="field__label">Note for Alex</label>
+              <textarea id="note" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="note-hint" />
+              <p id="note-hint" className="field__hint">Sent with your approval. Alex sees that it's from you.</p>
+            </div>
           </div>
         )}
       </section>
@@ -236,14 +196,14 @@ export default function Approve() {
           <div><dt>Payment</dt><dd>Card on file {f.card}</dd></div>
           <div className="summary__total"><dt>Your total</dt><dd>${f.cost}.00 incl. taxes</dd></div>
         </dl>
-        {mode === 'note' && note.trim() && <p className="callout">Your note to Alex: "{note.trim()}"</p>}
+        {note.trim() && <p className="callout">Your note to Alex: "{note.trim()}"</p>}
         <p className="callout callout--info">
           Free cancellation for 24 hours after booking. After that, changes cost $75 plus any fare difference. You can undo
           this approval for 10 minutes.
         </p>
         <div className="dialog__actions">
           <button type="button" ref={backRef} className="btn btn--secondary" onClick={closeDialog}>Back to review</button>
-          <button type="button" className="btn btn--primary" onClick={confirm}>Confirm and approve · ${f.cost}</button>
+          <button type="button" className="btn btn--primary" onClick={confirm}>Approve for ${f.cost}</button>
         </div>
       </Dialog>
 

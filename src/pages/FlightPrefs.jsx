@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { Button, Eyebrow, Note } from '../components/ui.jsx'
+import { Icon } from '../components/icons.jsx'
+import { Button, Note } from '../components/ui.jsx'
 import { arrivalTimes, flightPrefs, groupArrivals } from '../data.js'
 import { useTraveler } from '../state.jsx'
 
@@ -18,7 +19,6 @@ function SearchSummary({ prefs }) {
     <>
       <h2 className="eyebrow">What Romi will search for</h2>
       <div className="summary-card">
-        <span className="pill pill--outline">Your search</span>
         <ul className="checklist">
           {items.map((t) => (
             <li key={t}>
@@ -67,23 +67,22 @@ export default function FlightPrefs() {
               navigate('/approve')
             }}
           >
-            Finish &amp; submit →
+            Finish
           </Button>
         </div>
       }
     >
-      <Eyebrow>Flight preferences</Eyebrow>
       <h1>Where are you flying from?</h1>
       <p className="lede">We'll line up arrivals so the group lands within a 2-hour window.</p>
 
       <h2 className="field__label">Home airport</h2>
       <div className="airport-card">
-        <span className="airport-card__icon" aria-hidden="true">✈</span>
+        <span className="airport-card__icon" aria-hidden="true"><Icon name="flights" /></span>
         <div>
           <p className="strong">Austin–Bergstrom (AUS)</p>
           <p className="muted small">Austin, Texas</p>
         </div>
-        <span className="badge badge--green">✓ Confirmed</span>
+        <span className="badge badge--green">Confirmed</span>
       </div>
 
       <div className="switch-row">

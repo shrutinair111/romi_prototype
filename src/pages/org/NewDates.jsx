@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import WizardLayout from '../../components/WizardLayout.jsx'
-import { ErrorText, Eyebrow, Note } from '../../components/ui.jsx'
+import { ErrorText, Note } from '../../components/ui.jsx'
 import { constraintsList, dateModes, durations } from '../../data.js'
 import { useApp } from '../../state.jsx'
 import { BoardingPreview } from './NewBasics.jsx'
@@ -51,7 +51,7 @@ export default function NewDates() {
               ['Window', windowText],
               ['Length', dur ? `${dur.label} · ${dur.note}` : 'Not set'],
               ['Constraints', checked.length ? `${checked.length} selected` : 'None'],
-              ['Travelers', 'Step 3 →'],
+              ['Travelers', 'Step 3'],
             ]}
           />
           <Note tone="warn-soft" icon="info">
@@ -61,7 +61,6 @@ export default function NewDates() {
         </>
       }
     >
-      <Eyebrow>Step 2 of 4 · Dates &amp; duration</Eyebrow>
       <h1>Do you have dates in mind?</h1>
       <p className="lede">Tell us the window. Romi will generate up to 3 candidate dates for the group to vote on.</p>
 

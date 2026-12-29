@@ -2,21 +2,12 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
-import { Avatar, Button } from '../../components/ui.jsx'
+import { Icon } from '../../components/icons.jsx'
+import { Avatar, Button, listNames } from '../../components/ui.jsx'
 import { TODAY } from '../../data.js'
 import { useApp } from '../../state.jsx'
 
-const SYMBOL = { done: '✓', pending: '…', no: '✕', skipped: '–' }
-const WORD = { done: 'done', pending: 'pending', no: 'not opened', skipped: 'skipped' }
-
-function Dot({ state, what, who }) {
-  return (
-    <span className={`status-dot status-dot--${state}`}>
-      <span aria-hidden="true">{SYMBOL[state]}</span>
-      <span className="sr-only">{who}, {what}: {WORD[state]}</span>
-    </span>
-  )
-}
+const WORD = { done: 'Done', pending: 'Pending', no: 'Not yet', skipped: 'Skipped' }
 
 export function personStates(t) {
   if (t.joined !== 'yes') return { dates: 'no', budget: 'no', flight: 'no' }
@@ -52,131 +43,88 @@ export function ActivityFeed() {
   )
 }
 
-// TM-10 · Trip overview dashboard (Command Center)
+// TM-10 · Trip overview dashboard. The top card is always the single next decision.
 export default function Overview() {
   const { trip, travelers, stats, datesLocked, lockedWindow, packageSent, selectedPackage, draft, resent, setResent, notify, log } = useApp()
   const [nudgeFor, setNudgeFor] = useState([])
   const closeNudge = useCallback(() => setNudgeFor([]), [])
 
   const days = Math.round((new Date(`${(lockedWindow || stats.best).start}T12:00:00`) - TODAY) / 86400000)
-  const states = travelers.map((t) => ({ t, s: personStates(t) }))
-  const fullyDone = states.filter(({ s }) => Object.values(s).every((v) => v === 'done' || v === 'skipped')).length
+  const first = (t) => t.name.split(' ')[0]
   const notOpened = travelers.filter((t) => t.joined !== 'yes')
-  const pendingCount = travelers.length - fullyDone - notOpened.length
   const budgetPending = travelers.filter((t) => t.joined === 'yes' && t.budget === 'pending')
 
   const resend = (t) => {
     setResent((r) => ({ ...r, [t.id]: true }))
-    log('you', `re-sent ${t.name.split(' ')[0]}'s invite by text`)
-    notify(`Invite re-sent to ${t.name.split(' ')[0]} by text message.`)
+    log('you', `re-sent ${first(t)}'s invite by text`)
+    notify(`Invite re-sent to ${first(t)} by text message.`)
   }
 
-  const needed = []
-  if (!datesLocked) {
-    needed.push({ id: 'dates', urgent: true, title: 'Lock your trip dates', body: `${stats.dates} of ${stats.total} responded. Romi recommends ${stats.best.short}.`, action: <Button to="/trip/dates" size="sm">Review →</Button> })
-  } else if (!packageSent) {
-    needed.push({ id: 'flights', urgent: true, title: 'Pick a flight package', body: 'Romi has 3 to compare. Your pick goes to the group for approval.', action: <Button to="/trip/flights" size="sm">Review →</Button> })
-  } else if (stats.approved < stats.total) {
-    needed.push({ id: 'approvals', title: 'Waiting on flight approvals', body: `${stats.approved} of ${stats.total} approved. Romi books once everyone signs off.`, action: <Button to="/trip/flights" variant="secondary" size="sm">View status</Button> })
-  }
-  if (budgetPending.length) {
-    const names = budgetPending.map((t) => t.name.split(' ')[0])
-    needed.push({
-      id: 'budget', title: `${names.join(' & ')} ${names.length > 1 ? "haven't" : "hasn't"} set a budget`,
-      body: 'Romi will auto-nudge in 4 hrs. Send now to speed it up.',
-      action: <Button size="sm" onClick={() => setNudgeFor(budgetPending)}>{budgetPending.length > 1 ? 'Nudge both' : 'Nudge'}</Button>,
-    })
-  }
-  notOpened.forEach((t) =>
-    needed.push({
-      id: `open-${t.id}`, title: `${t.name.split(' ')[0]} hasn't opened the invite`,
-      body: resent[t.id] ? 'Re-sent by text just now.' : 'Re-send by text, or remove them from the trip if they’re out.',
-      action: <Button size="sm" variant="secondary" onClick={() => resend(t)} disabled={resent[t.id]}>{resent[t.id] ? 'Sent ✓' : 'Re-send invite'}</Button>,
-    }),
-  )
-  const budgetIncomplete = travelers.some((t) => t.joined === 'yes' && t.budget === 'pending')
-  const tasksRemaining = [!datesLocked, !packageSent, budgetIncomplete, true].filter(Boolean).length
+  const next = !datesLocked
+    ? { title: 'Lock your trip dates', body: `${stats.dates} of ${stats.total} have answered. Romi suggests ${stats.best.short}.`, action: <Button to="/trip/dates">Choose the dates</Button> }
+    : !packageSent
+      ? { title: 'Pick a flight package', body: `Romi compared 3 for ${lockedWindow.short}. Your pick goes to the group for approval.`, action: <Button to="/trip/flights">Compare packages</Button> }
+      : stats.approved < stats.total
+        ? { calm: true, title: 'Waiting on flight approvals', body: `${stats.approved} of ${stats.total} have approved Package ${selectedPackage}. Nothing for you to do right now.`, action: <Button to="/trip/flights" variant="secondary">View approvals</Button> }
+        : { calm: true, title: 'Everyone approved', body: `Package ${selectedPackage} is ready to book for all ${stats.total} travelers.`, action: <Button to="/trip/flights" variant="secondary">View package</Button> }
 
-  const modules = [
-    datesLocked
-      ? { id: 'dates', name: 'Dates', icon: '🗓', status: 'Locked', tone: 'green', line: `${lockedWindow.short}, 2026 · 7 nights`, foot: 'You locked this · just now', to: '/trip/dates' }
-      : { id: 'dates', name: 'Dates', icon: '🗓', status: 'Voting', tone: 'teal', line: `${stats.dates} of ${stats.total} responded`, foot: `Romi pick: ${stats.best.short}`, to: '/trip/dates', cta: 'Review →' },
-    !datesLocked
-      ? { id: 'flights', name: 'Flights', icon: '✈', status: 'Waiting', tone: 'gray', line: 'Unlocks after dates are locked', foot: 'Depends on: Dates' }
-      : !packageSent
-        ? { id: 'flights', name: 'Flights', icon: '✈', status: 'Review needed', tone: 'orange', line: '3 packages · awaiting your pick', foot: 'Romi pick: Package A', to: '/trip/flights', cta: 'Review →' }
-        : { id: 'flights', name: 'Flights', icon: '✈', status: 'Sent', tone: 'green', line: `${stats.approved} of ${stats.total} approved`, foot: `Package ${selectedPackage} sent to the group`, to: '/trip/flights' },
-    { id: 'budget', name: 'Budget', icon: '$', status: budgetIncomplete ? 'In progress' : 'Done', tone: budgetIncomplete ? 'orange' : 'green', line: `${stats.budgetDone} of ${stats.total} submitted · private to each`, foot: budgetPending.length ? `${budgetPending.map((t) => t.name.split(' ')[0]).join(' + ')} still pending` : 'Everyone has answered' },
-    { id: 'stays', name: 'Stays', icon: '⌂', status: 'Not started', tone: 'gray', line: 'Unlocks after flights are picked', foot: draft.tools.stays ? 'Depends on: Flights' : 'Add anytime' },
-    { id: 'itinerary', name: 'Itinerary', icon: '◆', status: 'Not started', tone: 'gray', line: 'Day-by-day planning · voting', foot: 'Opt in anytime' },
-    { id: 'expenses', name: 'Expenses', icon: '◇', status: 'Not started', tone: 'gray', line: 'Track and split on the trip', foot: 'Used while traveling' },
+  const waiting = [
+    budgetPending.length > 0 && {
+      id: 'budget',
+      title: `${listNames(budgetPending.map(first))} ${budgetPending.length > 1 ? "haven't" : "hasn't"} set a budget`,
+      body: 'Romi reminds them again in 4 hours.',
+      action: <Button size="sm" variant="secondary" onClick={() => setNudgeFor(budgetPending)}>{budgetPending.length === 2 ? 'Nudge both' : 'Nudge'}<span className="sr-only"> about budget</span></Button>,
+    },
+    ...notOpened.map((t) => ({
+      id: `open-${t.id}`,
+      title: `${first(t)} hasn't opened the invite`,
+      body: resent[t.id] ? 'Re-sent by text just now.' : 'A text might reach them faster.',
+      action: <Button size="sm" variant="secondary" onClick={() => resend(t)} disabled={!!resent[t.id]}>{resent[t.id] ? 'Sent' : 'Re-send'}<span className="sr-only"> invite to {first(t)}</span></Button>,
+    })),
+  ].filter(Boolean)
+
+  const progress = [['Joined', stats.joined], ['Dates', stats.dates], ['Budget', stats.budgetDone + stats.budgetSkipped], ['Flight prefs', stats.flight]]
+  const plan = [
+    { id: 'dates', name: 'Dates', to: '/trip/dates', line: datesLocked ? `Locked for ${lockedWindow.short}` : `${stats.dates} of ${stats.total} have answered` },
+    { id: 'flights', name: 'Flights', to: datesLocked ? '/trip/flights' : null, line: !datesLocked ? 'Starts once dates are locked' : packageSent ? `Package ${selectedPackage}, ${stats.approved} of ${stats.total} approved` : '3 packages to compare' },
+    { id: 'budget', name: 'Budget', line: `${stats.budgetDone} of ${stats.total} set, private to each person` },
+    { id: 'stays', name: 'Stays', line: draft.tools.stays ? 'Starts once flights are picked' : 'Add anytime' },
+    { id: 'itinerary', name: 'Itinerary', line: draft.tools.itinerary ? 'Starts once dates are locked' : 'Add anytime' },
+    { id: 'expenses', name: 'Expenses', line: draft.tools.expenses ? 'Starts when you travel' : 'Add anytime' },
   ]
-
-  const hero = (
-    <section className="trip-hero" aria-labelledby="trip-hero-title">
-      <div>
-        <p className="eyebrow eyebrow--dark">Trip · In progress · {days} days out</p>
-        <h1 id="trip-hero-title" className="trip-hero__title">{trip.name}</h1>
-        <p className="trip-hero__meta">
-          <span>{trip.datesLong} · {trip.nights} nights</span>
-          <span><span aria-hidden="true">{trip.flag} </span>{trip.destination}</span>
-          <span>{stats.total} travelers</span>
-        </p>
-        <div className="trip-hero__people">
-          <span className="avatar-stack" aria-hidden="true">
-            {travelers.map((t) => <Avatar key={t.id} person={t} size="md" />)}
-          </span>
-          <ul className="legend legend--dark" aria-label="Traveler progress">
-            <li><span className="legend__dot legend__dot--green" aria-hidden="true" />{fullyDone} fully done</li>
-            <li><span className="legend__dot legend__dot--orange" aria-hidden="true" />{pendingCount} pending</li>
-            <li><span className="legend__dot legend__dot--red" aria-hidden="true" />{notOpened.length} not opened</li>
-          </ul>
-        </div>
-      </div>
-      <div className="trip-hero__actions">
-        <Button variant="outline-light" onClick={() => notify(`Update shared: ${stats.dates} of ${stats.total} have answered on dates.`)}>Share update</Button>
-        <Button variant="light" to="/trip/travelers">+ Add traveler</Button>
-      </div>
-    </section>
-  )
 
   return (
     <OrgLayout
-      hero={hero}
+      title={trip.name}
+      lede={`${trip.destination} · ${trip.datesLong} · ${stats.total} travelers`}
+      actions={
+        <>
+          <Button variant="secondary" to="/trip/travelers">Add traveler</Button>
+          <Button variant="secondary" onClick={() => notify(`Update shared: ${stats.dates} of ${stats.total} have answered on dates.`)}>Share update</Button>
+        </>
+      }
       aside={
         <>
           <section aria-labelledby="status-title">
-            <h2 id="status-title" className="eyebrow">Traveler status</h2>
-            <div className="status-table-wrap">
-              <table className="status-table">
-                <caption className="sr-only">What each traveler has completed</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Person</th>
-                    <th scope="col"><span aria-hidden="true">🗓</span><span className="sr-only">Dates</span></th>
-                    <th scope="col"><span aria-hidden="true">$</span><span className="sr-only">Budget</span></th>
-                    <th scope="col"><span aria-hidden="true">✈</span><span className="sr-only">Flight</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {states.map(({ t, s }) => (
+            <h2 id="status-title" className="eyebrow">Who has done what</h2>
+            <table className="status-table">
+              <caption className="sr-only">What each traveler has completed, not what they answered</caption>
+              <thead>
+                <tr><th scope="col">Traveler</th><th scope="col">Dates</th><th scope="col">Budget</th><th scope="col">Flight</th></tr>
+              </thead>
+              <tbody>
+                {travelers.map((t) => {
+                  const s = personStates(t)
+                  return (
                     <tr key={t.id}>
-                      <th scope="row">
-                        <Avatar person={t} size="sm" /> {t.name.split(' ')[0]}
-                      </th>
-                      <td><Dot state={s.dates} what="Dates" who={t.name.split(' ')[0]} /></td>
-                      <td><Dot state={s.budget} what="Budget" who={t.name.split(' ')[0]} /></td>
-                      <td><Dot state={s.flight} what="Flight" who={t.name.split(' ')[0]} /></td>
+                      <th scope="row"><Avatar person={t} size="sm" />{first(t)}</th>
+                      {['dates', 'budget', 'flight'].map((k) => <td key={k} className={`word--${s[k]}`}>{WORD[s[k]]}</td>)}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="status-legend" aria-hidden="true">
-                <span>🗓 Dates</span><span>$ Budget</span><span>✈ Flight</span><span>✓ done · … pending · – skipped · ✕ not opened</span>
-              </p>
-            </div>
+                  )
+                })}
+              </tbody>
+            </table>
           </section>
-
           <section aria-labelledby="activity-title">
             <h2 id="activity-title" className="eyebrow">Recent activity</h2>
             <ActivityFeed />
@@ -184,61 +132,56 @@ export default function Overview() {
         </>
       }
     >
-      <h2 className="sr-only">Trip at a glance</h2>
-      <ul className="stat-grid">
-        <li className="stat stat--green"><strong>{stats.planning}%</strong><span>Planning complete</span></li>
-        <li className="stat"><strong>{tasksRemaining}</strong><span>Tasks remaining</span></li>
-        <li className="stat"><strong>{days}</strong><span>Days until trip</span></li>
-        <li className="stat stat--orange"><strong>{needed.length}</strong><span>Actions needed <em>right now</em></span></li>
-      </ul>
-
-      <section aria-labelledby="needed-title">
-        <div className="split-head">
-          <h2 id="needed-title" className="eyebrow eyebrow--orange"><span aria-hidden="true">⚠ </span>Still needed</h2>
-          <p className="muted small">Romi auto-nudges in <strong>4 hrs</strong></p>
+      <section className={`next ${next.calm ? 'next--calm' : ''}`} aria-labelledby="next-title">
+        <div>
+          <p className="small">{next.calm ? 'On track' : 'Your next step'}</p>
+          <h2 id="next-title">{next.title}</h2>
+          <p>{next.body}</p>
         </div>
-        {needed.length === 0 ? (
-          <p className="empty">You're all caught up. Romi will tell you when something needs a decision.</p>
-        ) : (
-          <ul className="needed">
-            {needed.map((n) => (
-              <li key={n.id} className={`needed__item ${n.urgent ? 'needed__item--urgent' : ''}`}>
-                <span className="needed__icon" aria-hidden="true">{n.urgent ? '!' : '○'}</span>
-                <span className="needed__text">
-                  <strong className="block">{n.title}</strong>
-                  <span className="small">{n.body}</span>
-                </span>
+        {next.action}
+      </section>
+
+      {waiting.length > 0 && (
+        <section aria-labelledby="waiting-title">
+          <h2 id="waiting-title" className="h3">Waiting on others</h2>
+          <ul className="rows">
+            {waiting.map((n) => (
+              <li key={n.id}>
+                <span className="rows__text"><span className="strong block">{n.title}</span><span className="small">{n.body}</span></span>
                 {n.action}
               </li>
             ))}
           </ul>
-        )}
+        </section>
+      )}
+
+      <section aria-labelledby="progress-title">
+        <div className="split-head">
+          <h2 id="progress-title" className="h3">{stats.planning}% planned</h2>
+          <p className="small">{days} days to go</p>
+        </div>
+        <ul className="progress-grid">
+          {progress.map(([label, n]) => (
+            <li key={label}>
+              <span className="split-head"><span>{label}</span><strong>{n} of {stats.total}</strong></span>
+              <span className="mini-bar mini-bar--light" aria-hidden="true"><span style={{ width: `${(n / stats.total) * 100}%` }} /></span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="tools-title">
         <div className="split-head">
-          <h2 id="tools-title" className="eyebrow">Planning tools</h2>
-          <Link to="/new/tools" className="link small">+ Add tool</Link>
+          <h2 id="tools-title" className="h3">The plan</h2>
+          <Button variant="ghost" to="/new/tools">Add a tool</Button>
         </div>
-        <ul className="module-grid">
-          {modules.map((m) => {
-            const body = (
-              <>
-                <span className="module__top">
-                  <span className={`module__icon module__icon--${m.tone}`} aria-hidden="true">{m.icon}</span>
-                  <span className={`status-pill status-pill--${m.tone}`}>{m.status}</span>
-                </span>
-                <span className="module__name">{m.name}</span>
-                <span className="module__line">{m.line}</span>
-                <span className="module__foot">
-                  <span>{m.foot}</span>
-                  {m.cta && <span className="module__cta" aria-hidden="true">{m.cta}</span>}
-                </span>
-              </>
-            )
+        <ul className="rows">
+          {plan.map((m) => {
+            const text = <><span className="strong block">{m.name}</span><span className="small">{m.line}</span></>
             return (
-              <li key={m.id} className={`module ${m.tone === 'gray' ? 'module--muted' : ''}`}>
-                {m.to ? <Link to={m.to} className="module__link">{body}</Link> : <div className="module__link">{body}</div>}
+              <li key={m.id}>
+                <Icon name={m.id} />
+                {m.to ? <Link to={m.to} className="rows__text">{text}</Link> : <span className="rows__text">{text}</span>}
               </li>
             )
           })}

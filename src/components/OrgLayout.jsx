@@ -1,24 +1,8 @@
 import { Link, NavLink } from 'react-router-dom'
 import { otherTrips } from '../data.js'
 import { useApp } from '../state.jsx'
+import { Icon } from './icons.jsx'
 import { Logo } from './ui.jsx'
-
-const NAV_ICONS = {
-  overview: <circle cx="12" cy="12" r="8" />,
-  travelers: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></>,
-  dates: <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
-  flights: <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />,
-  budget: <path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.5-2.5-1.5M12 5v14" />,
-  stays: <path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-}
-
-function Icon({ name }) {
-  return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      {NAV_ICONS[name]}
-    </svg>
-  )
-}
 
 /**
  * Shell for the organizer's trip workspace (TM-06 to TM-10).

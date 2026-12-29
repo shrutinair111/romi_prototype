@@ -12,9 +12,9 @@ export const WIZARD = [
 /**
  * Shell for the organizer's create-trip wizard (TM-02 to TM-05).
  * Completed steps stay clickable; future steps say why they're locked (audit fixes M3, H1).
- * Continue appears top-right and in a bottom bar with Back, so the primary action never moves.
+ * Continue lives in one place, the bottom bar, so the primary action never moves.
  */
-export default function WizardLayout({ step, onNext, nextLabel = 'Continue →', aside, children }) {
+export default function WizardLayout({ step, onNext, nextLabel = 'Continue', aside, children }) {
   const { notify } = useApp()
   const back = step === 0 ? '/' : WIZARD[step - 1].to
   const next = (
@@ -103,7 +103,6 @@ export default function WizardLayout({ step, onNext, nextLabel = 'Continue →',
             <button type="button" className="btn btn--ghost" onClick={() => notify('Draft saved.')}>
               Save draft
             </button>
-            <span className="hide-sm">{next}</span>
           </div>
           <p className="topbar__count show-sm">
             Step <strong>{step + 1} of 4</strong>

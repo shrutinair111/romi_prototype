@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import WizardLayout from '../../components/WizardLayout.jsx'
-import { ErrorText, Eyebrow } from '../../components/ui.jsx'
+import { ErrorText } from '../../components/ui.jsx'
 import { occasions } from '../../data.js'
 import { useApp } from '../../state.jsx'
 
@@ -59,9 +59,8 @@ export default function NewBasics() {
     <WizardLayout
       step={0}
       onNext={next}
-      aside={<BoardingPreview rows={[['Dates', 'Step 2 →'], ['Travelers', 'Step 3 →'], ['Planning tools', 'Step 4 →']]} />}
+      aside={<BoardingPreview rows={[['Dates', 'Step 2'], ['Travelers', 'Step 3'], ['Planning tools', 'Step 4']]} />}
     >
-      <Eyebrow>Step 1 of 4 · Basics</Eyebrow>
       <h1>Let's start with the basics.</h1>
       <p className="lede">Three quick answers and we'll create your trip. You can change anything later.</p>
 

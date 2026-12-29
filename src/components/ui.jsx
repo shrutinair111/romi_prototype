@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon } from './icons.jsx'
 import logoOnDark from '../assets/romi-logo-on-dark.png'
 import logoOnLight from '../assets/romi-logo-on-light.png'
 
@@ -24,6 +25,20 @@ export function Logo({ onDark = false, height = 44 }) {
       height={height}
       width={Math.round(height * (560 / 176))}
     />
+  )
+}
+
+export const listNames = (names) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
+const SEATS = [['yes', 'free'], ['maybe', 'maybe'], ['no', "can't go"], ['none', 'no reply']]
+export const countsText = (c) => SEATS.filter(([k]) => c[k]).map(([k, word]) => `${c[k]} ${word}`).join(', ')
+
+// One segment per traveler, grouped by answer. Decorative: the counts are always written out too.
+export function SeatBar({ counts }) {
+  return (
+    <span className="seats" aria-hidden="true">
+      {SEATS.flatMap(([k]) => Array.from({ length: counts[k] }, (_, i) => <span key={k + i} className={`seats__${k}`} />))}
+    </span>
   )
 }
 
@@ -68,19 +83,7 @@ export function Eyebrow({ children, as: Tag = 'p', id }) {
 export function Note({ tone = 'success', icon = 'lock', children }) {
   return (
     <div className={`note note--${tone}`}>
-      {icon === 'lock' && (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="4" y="11" width="16" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-      )}
-      {icon === 'info' && (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 11v6M12 7.5h.01" />
-        </svg>
-      )}
-      {icon === 'warn' && <span aria-hidden="true">⚠</span>}
+      <Icon name={{ lock: 'lock', info: 'alert', warn: 'alert' }[icon]} size={18} />
       <div>{children}</div>
     </div>
   )
@@ -120,19 +123,14 @@ export function InfoTip({ label, children }) {
       <button
         type="button"
         className="infotip__btn"
-        aria-label={`What is ${label}?`}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        i
+        {label}
       </button>
       <span id={id} role="status" className="infotip__bubble" hidden={!open}>
-        {open && (
-          <>
-            <strong>{label}</strong> {children}
-          </>
-        )}
+        {open && children}
       </span>
     </span>
   )

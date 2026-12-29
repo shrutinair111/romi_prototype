@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { Button, Eyebrow, Note } from '../components/ui.jsx'
+import { Button, Note } from '../components/ui.jsx'
 import { windows } from '../data.js'
 import { useTraveler } from '../state.jsx'
 
@@ -35,12 +35,11 @@ export default function Availability() {
           </p>
           <div className="action-bar__buttons">
             <Button to="/join" variant="secondary">Back</Button>
-            <Button onClick={submit}>Submit &amp; continue →</Button>
+            <Button onClick={submit}>Submit and continue</Button>
           </div>
         </>
       }
     >
-      <Eyebrow>Your availability</Eyebrow>
       <h1>When can you travel?</h1>
       <p className="lede">
         Alex has narrowed it to <strong>3 windows</strong>. Pick one response per window. It takes about 30 seconds.
@@ -59,16 +58,12 @@ export default function Availability() {
                   <p className="window__title">
                     <span className="tag" aria-hidden="true">{w.id}</span>
                     <span aria-hidden="true">{w.label}</span>
-                    {w.popular && <span className="badge badge--teal">★ Most popular</span>}
+                    {w.popular && <span className="badge badge--teal">Most popular so far</span>}
                     {!value && <span className="badge badge--outline">Not answered yet</span>}
                   </p>
                   <p className="muted">{w.detail}</p>
                 </div>
-                <div className="price-chip">
-                  <span className="price-chip__label">Est. flight from AUS</span>
-                  <span className="price-chip__value">{w.flight}</span>
-                  <span className="price-chip__note">{w.flightNote}</span>
-                </div>
+                <p className="window__price small">Your flight, estimated: <strong>{w.flight}</strong></p>
               </div>
               <div className="choice-row">
                 {OPTIONS.map((o) => (

@@ -44,7 +44,7 @@ export default function Welcome() {
             One shared surface. No more chasing.
           </p>
           <Link to="/new/basics" className="btn btn--light btn--block">
-            Create a trip →
+            Create a trip
           </Link>
           <form className="welcome__join" onSubmit={join} noValidate>
             <label htmlFor="trip-code" className="welcome__label">
@@ -65,7 +65,7 @@ export default function Welcome() {
                 aria-invalid={!!error}
                 aria-describedby={error ? 'code-error' : 'code-hint'}
               />
-              <button type="submit" className="btn btn--light">Join →</button>
+              <button type="submit" className="btn btn--outline-light">Join</button>
             </div>
             {error ? (
               <div className="welcome__error">

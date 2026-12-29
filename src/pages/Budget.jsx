@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { Button, Eyebrow, Note } from '../components/ui.jsx'
+import { Button, Note } from '../components/ui.jsx'
 import { breakdown, budgetLimits, presets } from '../data.js'
 import { useApp } from '../state.jsx'
 
@@ -54,12 +54,11 @@ export default function Budget() {
           </Button>
           <div className="action-bar__buttons">
             <Button to="/availability" variant="secondary">Back</Button>
-            <Button onClick={save}>Save budget →</Button>
+            <Button onClick={save}>Save budget</Button>
           </div>
         </>
       }
     >
-      <Eyebrow>Your budget</Eyebrow>
       <h1>What's your budget for this trip?</h1>
 
       <Note>
@@ -145,7 +144,6 @@ export default function Budget() {
           {rows.map((r) => (
             <li key={r.id}>
               <span className="breakdown__name">
-                <span className="breakdown__icon" aria-hidden="true">{r.icon}</span>
                 <span>
                   <strong>{r.label}</strong>
                   {r.sub && <span className="muted small block">{r.sub}</span>}

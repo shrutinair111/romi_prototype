@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import WizardLayout from '../../components/WizardLayout.jsx'
-import { Dialog, Eyebrow } from '../../components/ui.jsx'
+import { Dialog } from '../../components/ui.jsx'
 import { durations, occasions, tools } from '../../data.js'
 import { useApp } from '../../state.jsx'
 
@@ -32,10 +32,9 @@ export default function NewTools() {
   }
 
   return (
-    <WizardLayout step={3} onNext={create} nextLabel="Create trip →">
+    <WizardLayout step={3} onNext={create} nextLabel="Create trip">
       <div className="split-head split-head--top">
         <div>
-          <Eyebrow>Step 4 of 4 · Planning tools</Eyebrow>
           <h1>What do you need help with?</h1>
           <p className="lede">Only selected tools appear on your dashboard. You can turn the rest on anytime, no need to decide everything now.</p>
         </div>
@@ -76,10 +75,9 @@ export default function NewTools() {
           <h2 id="takeoff-title" className="h3">Ready for takeoff?</h2>
           <p>
             Romi will create the trip, send invites to <strong>{n} travelers</strong>, and start watching for date overlap.{' '}
-            <button type="button" className="link-btn" onClick={() => setSummaryOpen(true)}>Review summary →</button>
+            <button type="button" className="link-btn" onClick={() => setSummaryOpen(true)}>Review summary</button>
           </p>
         </div>
-        <button type="button" className="btn btn--primary" onClick={create}>Create trip →</button>
       </section>
 
       <Dialog open={summaryOpen} onClose={close} labelledBy="sum-title">
@@ -95,7 +93,7 @@ export default function NewTools() {
         </dl>
         <div className="dialog__actions">
           <button type="button" className="btn btn--secondary" onClick={close}>Keep editing</button>
-          <button type="button" className="btn btn--primary" onClick={create}>Create trip →</button>
+          <button type="button" className="btn btn--primary" onClick={create}>Create trip</button>
         </div>
       </Dialog>
     </WizardLayout>
