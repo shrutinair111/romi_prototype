@@ -1,19 +1,23 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
 import { Icon } from '../components/icons.jsx'
-import { Button, Note } from '../components/ui.jsx'
+import { Button, Note, listNames } from '../components/ui.jsx'
+import { budgetRows } from '../budget.js'
 import { arrivalTimes, flightPrefs, groupArrivals } from '../data.js'
 import { useTraveler } from '../state.jsx'
 
-function SearchSummary({ prefs }) {
-  const arrival = arrivalTimes.find((a) => a.id === prefs.arrival)
+function SearchSummary({ prefs, budget }) {
+  // Listed in time order, whatever order they were picked in.
+  const picked = arrivalTimes.filter((a) => prefs.arrival.includes(a.id)).map((a) => a.label.toLowerCase())
+  const arrival = picked.length ? listNames(picked).replace(' and ', ' or ') : 'any time'
+  const flightMax = budgetRows(budget).find((r) => r.id === 'flights').high
   const items = [
     `Departures from AUS${prefs.nearby ? ' or SAT' : ''}`,
-    prefs.arrival === 'any' ? 'Any arrival time in BCN' : `${arrival.label} arrival in BCN`,
+    picked.length ? `Landing in BCN in the ${arrival}` : 'Landing in BCN at any time',
     prefs.checks.noRedEye && 'No red-eye flights',
     prefs.checks.direct && 'Direct flights only',
     "Within group's 2-hour landing window",
-    'Under your private budget ceiling',
+    budget.saved && budget.preset !== 'flexible' ? `Flights up to $${flightMax.toLocaleString('en-US')} (only you see this)` : 'Any price, since you have no limit set',
   ].filter(Boolean)
   return (
     <>
@@ -46,16 +50,20 @@ function SearchSummary({ prefs }) {
 }
 
 export default function FlightPrefs() {
-  const { prefs, setPrefs, stats, log, notify } = useTraveler()
+  const { prefs, setPrefs, budget, stats, log, notify } = useTraveler()
   const navigate = useNavigate()
   const toggleCheck = (id) => setPrefs({ ...prefs, checks: { ...prefs.checks, [id]: !prefs.checks[id] } })
+
+  // An empty list means no preference, so the two can never contradict each other.
+  const toggleArrival = (id) =>
+    setPrefs({ ...prefs, arrival: prefs.arrival.includes(id) ? prefs.arrival.filter((a) => a !== id) : [...prefs.arrival, id] })
 
   return (
     <Layout
       step={2}
       backTo="/budget"
       progress={{ done: stats.flight, total: stats.total, label: 'have set flight preferences' }}
-      aside={<SearchSummary prefs={prefs} />}
+      aside={<SearchSummary prefs={prefs} budget={budget} />}
       actions={
         <div className="action-bar__buttons">
           <Button to="/budget" variant="secondary">Back</Button>
@@ -106,20 +114,26 @@ export default function FlightPrefs() {
       </div>
 
       <fieldset>
-        <legend className="field__label">When do you prefer to arrive?</legend>
+        <legend className="field__label">When do you prefer to arrive? <span className="muted">Pick all that work.</span></legend>
         <div className="chip-row">
           {arrivalTimes.map((a) => (
             <label key={a.id} className="chip chip--stacked">
               <input
-                type="radio"
-                name="arrival"
-                checked={prefs.arrival === a.id}
-                onChange={() => setPrefs({ ...prefs, arrival: a.id })}
+                type="checkbox"
+                checked={prefs.arrival.includes(a.id)}
+                onChange={() => toggleArrival(a.id)}
               />
               <span className="chip__label">{a.label}</span>
               <span className="chip__note">{a.note}</span>
+              <span className="chip__check" aria-hidden="true"><Icon name="check" size={16} /></span>
             </label>
           ))}
+          <label className="chip chip--stacked">
+            <input type="checkbox" checked={prefs.arrival.length === 0} onChange={() => setPrefs({ ...prefs, arrival: [] })} />
+            <span className="chip__label">No preference</span>
+            <span className="chip__note">any time works</span>
+            <span className="chip__check" aria-hidden="true"><Icon name="check" size={16} /></span>
+          </label>
         </div>
       </fieldset>
 

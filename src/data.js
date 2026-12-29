@@ -60,7 +60,6 @@ export const arrivalTimes = [
   { id: 'morning', label: 'Morning', note: 'before noon' },
   { id: 'afternoon', label: 'Afternoon', note: '12 – 6 PM' },
   { id: 'evening', label: 'Evening', note: 'after 6 PM' },
-  { id: 'any', label: 'No preference', note: "whatever's best" },
 ]
 
 export const flightPrefs = [

@@ -221,3 +221,8 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
   .breakdown .range { grid-column: 1 / -1; }
 }
 .breakdown li.breakdown__total { display: flex; justify-content: space-between; min-height: 48px; background: var(--surface-2); border-radius: 0 0 var(--radius-md) var(--radius-md); }
+
+/* Multi-select chips keep room for a check, so nothing shifts when they are picked */
+.chip:has(.chip__check) { padding-right: var(--space-6); }
+.chip__check { position: absolute; top: var(--space-2); right: var(--space-2); display: inline-flex; color: var(--on-dark); visibility: hidden; }
+.chip:has(input:checked) .chip__check { visibility: visible; }

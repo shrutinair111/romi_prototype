@@ -93,6 +93,20 @@ await test('Budget: moving one category changes only that one and the total', as
   assert.equal(await focusText(p), 'Where it goes')
 })
 
+await test('Arrival: several times can be picked, and no preference clears them', async (p) => {
+  await p.goto(`${URL_}/flight-preferences`)
+  const box = (n) => p.getByRole('checkbox', { name: n })
+  await box(/Afternoon/).focus()
+  await p.keyboard.press('Space')
+  assert.equal(await box(/Morning/).isChecked(), true)
+  assert.match(await text(p), /Landing in BCN in the morning or afternoon/)
+  await box(/No preference/).check()
+  assert.equal(await box(/Morning/).isChecked(), false)
+  assert.match(await text(p), /Landing in BCN at any time/)
+  await box(/Evening/).check()
+  assert.equal(await box(/No preference/).isChecked(), false)
+})
+
 await test('Flow C: lock, send Package B, approve, and every screen agrees', async (p) => {
   await p.goto(`${URL_}/trip/dates`)
   await press(p, /^Lock Mar/)

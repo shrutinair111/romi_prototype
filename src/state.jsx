@@ -34,7 +34,7 @@ export function AppProvider({ children }) {
   const [profile, setProfile] = useState({ name: 'Marcus Bell', contact: 'marcus.b@email.com' })
   const [availability, setAvailability] = useState({ A: 'yes', C: 'maybe' })
   const [budget, setBudget] = useState({ min: 600, max: 1200, preset: 'custom', split: typicalSplit, saved: false, skipped: false })
-  const [prefs, setPrefs] = useState({ airport: 'AUS', nearby: true, arrival: 'morning', checks: { noRedEye: true }, saved: false })
+  const [prefs, setPrefs] = useState({ airport: 'AUS', nearby: true, arrival: ['morning'], checks: { noRedEye: true }, saved: false })
   // An approval belongs to the exact package and dates it was given for.
   // "This doesn't work for me": status is 'open' | 'kept' | 'exploring'. It belongs to one offer,
   // so choosing new dates or another package clears it.
