@@ -185,8 +185,11 @@ await test('Name is shared only when the traveler turns it on', async (p) => {
 
 await test('Skip link stays on the page', async (p) => {
   await p.goto(`${URL_}/trip/dates`)
+  await p.locator('h1').waitFor()
   await p.keyboard.press('Tab')
+  assert.equal(await focusText(p), 'Skip to content')
   await p.keyboard.press('Enter')
+  await p.waitForTimeout(60)
   assert.match(p.url(), /trip\/dates$/)
   assert.equal(await p.evaluate(() => document.activeElement.id), 'main')
 })

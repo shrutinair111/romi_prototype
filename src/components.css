@@ -199,3 +199,6 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
   .dialog__actions { flex-direction: column; } /* same order as Tab */
   .dialog__actions .btn { width: 100%; }
 }
+.content__main > .lede { margin-top: calc(var(--space-4) * -1); }
+.token-input__field { min-width: 80px; }
+@media (max-width: 959px) { .segmented { border-radius: var(--radius-lg); } }

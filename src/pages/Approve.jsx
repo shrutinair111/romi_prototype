@@ -133,7 +133,7 @@ export default function Approve() {
       actions={
         approval !== 'approved' && (!concern || concern.status === 'kept') && (
           <>
-            <p className="action-bar__status">Nothing is booked until you confirm.</p>
+            {concern ? <p className="action-bar__status">Nothing is booked until you confirm.</p> : <Button variant="ghost" onClick={() => setConcernOpen(true)}>This doesn't work for me</Button>}
             <div className="action-bar__buttons">
               <Button onClick={() => setConfirmOpen(true)}>Approve this flight</Button>
             </div>
@@ -201,9 +201,6 @@ export default function Approve() {
               <textarea id="note" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="note-hint" />
               <p id="note-hint" className="field__hint">Sent with your approval. Alex sees that it's from you.</p>
             </div>
-            {!concern && (
-              <button type="button" className="btn btn--ghost" onClick={() => setConcernOpen(true)}>This doesn't work for me</button>
-            )}
           </div>
         )}
       </section>
