@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Icon } from '../components/icons.jsx'
 import Layout from '../components/Layout.jsx'
 import { EmptyState, usePreviewState } from '../components/states.jsx'
-import { Button, Dialog, focusOn } from '../components/ui.jsx'
+import { Button, Dialog, FlightPath, focusOn } from '../components/ui.jsx'
 import { useTraveler } from '../state.jsx'
 
 const START = 6
@@ -118,7 +118,7 @@ export default function Approve() {
     return (
       <Layout title={trip.name}>
         <h1>{prefs.saved ? "You're all set" : 'No flight to review yet'}</h1>
-        <EmptyState title="Alex is choosing with everyone's answers" action={<Button variant="secondary" to="/approve" onClick={() => { playToApproval(); focusOn('your-flight') }}>Prototype shortcut: skip to your flight</Button>}>
+        <EmptyState title="Alex is choosing with everyone's answers" action={<Button variant="secondary" to="/approve" onClick={() => { playToApproval(); focusOn('your-flight') }}>Skip ahead (demo)</Button>}>
           You don't need to do anything. Romi sends your flight here when Alex picks one, and nothing is booked until you approve it.
         </EmptyState>
       </Layout>
@@ -168,6 +168,7 @@ export default function Approve() {
             <span className="approved-card__icon" aria-hidden="true"><Icon name="check" /></span>
             <div>
               <h3 id="approved-title" className="strong">You approved this flight</h3>
+              <FlightPath />
               <p className="muted small">
                 Romi books it once all {trip.travelerCount} travelers approve.{' '}
                 {undoLeft > 0 ? `You can undo for ${undoLeft} more minute${undoLeft === 1 ? '' : 's'}.` : 'The 10-minute undo window has closed. Message Alex if something changes.'} {note && `Your note to Alex: "${note}"`}

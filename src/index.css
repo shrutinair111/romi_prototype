@@ -17,7 +17,7 @@ h1 { font-family: var(--display); font-weight: var(--bold); color: var(--ink); f
 .h2 { font-family: var(--display); font-weight: var(--bold); color: var(--ink); font-size: var(--text-xl); line-height: 1.2; }
 .h3 { font-family: var(--display); font-weight: var(--bold); color: var(--ink); font-size: var(--text-lg); }
 img, svg { display: block; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 ul, dl { margin: 0; padding: 0; list-style: none; }
 dd { margin: 0; }

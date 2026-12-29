@@ -57,7 +57,7 @@ export function ErrorState({ heading, asTitle }) {
     <div className="state state--error" role="alert">
       <Icon name="alert" size={24} />
       <Title className="h3">{heading}</Title>
-      <p>This is on us, not you. Your answers are saved.</p>
+      <p>This is on us, not you. Nothing you entered was lost.</p>
       <Button onClick={() => { navigate(pathname); focusHeading() }}>Try again</Button>
     </div>
   )

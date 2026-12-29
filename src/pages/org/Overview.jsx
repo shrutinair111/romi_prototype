@@ -99,7 +99,7 @@ export default function Overview() {
   return (
     <OrgLayout
       title={trip.name}
-      lede={`${trip.destination} · ${trip.datesLong} · ${stats.total} travelers`}
+      lede={`${trip.destination} · ${trip.datesLong} · ${stats.total} traveler${stats.total === 1 ? '' : 's'}`}
       actions={
         <>
           <Button variant="secondary" to="/trip/travelers">Add traveler</Button>
@@ -158,7 +158,7 @@ export default function Overview() {
         </section>
       )}
 
-      <section aria-labelledby="progress-title">
+      {travelers.length > 1 && <section aria-labelledby="progress-title">
         <div className="split-head">
           <h2 id="progress-title" className="h3">{stats.planning}% planned</h2>
           <p className="small">{days} days to go</p>
@@ -171,7 +171,7 @@ export default function Overview() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <section aria-labelledby="tools-title">
         <div className="split-head">

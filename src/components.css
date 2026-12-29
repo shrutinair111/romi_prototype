@@ -163,3 +163,20 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
 .skeleton__card { height: 128px; margin-top: var(--space-3); }
 .screens__states { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding-left: 48px; font-size: var(--text-sm); }
 .screens__states .link { display: inline-flex; align-items: center; min-width: var(--target); min-height: var(--target); font-weight: var(--regular); }
+
+/* Motion. Each animation answers "what just changed?" and only sets a starting
+   point, so with prefers-reduced-motion everything simply appears in place. */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes sheet { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes land { from { opacity: 0; transform: translate(-24px, 8px); } }
+.btn, .toggle-chip, .window-pick, .package, .choice, .chip, .check-card, .tool { transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.mini-bar span, .bar span, .breakdown__bar span { transition: width var(--base) var(--ease); }
+.dialog-scrim { animation: fade var(--base) var(--ease); }
+.dialog, .toast { animation: rise var(--base) var(--ease); }
+.flight-path { width: 180px; height: 30px; color: var(--teal); }
+.flight-path__reveal { stroke-dasharray: 1; animation: draw var(--slow) var(--ease); }
+.flight-path__plane { animation: land var(--base) var(--ease) calc(var(--slow) - 160ms) backwards; }
+@media (max-width: 959px) { .dialog { animation-name: sheet; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

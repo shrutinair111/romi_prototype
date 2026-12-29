@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import OrgLayout from '../../components/OrgLayout.jsx'
 import { EmptyState } from '../../components/states.jsx'
-import { Avatar, Button, InfoTip, focusOn } from '../../components/ui.jsx'
+import { Avatar, Button, FlightPath, InfoTip, focusOn } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 
 const ADJUST = ['Allow nearby airports', 'Drop "non-stop only"', 'Require a tighter arrival match']
@@ -116,6 +116,7 @@ export default function Flights() {
     >
       {packageSent && (
         <section className="sent" aria-labelledby="sent-title">
+          <FlightPath />
           <h2 id="sent-title" className="h3" tabIndex={-1}>{stats.approved === stats.total ? `Everyone approved Package ${selectedPackage}` : `Package ${selectedPackage} is with the group`}</h2>
           <p><strong className="big-num">{stats.approved}</strong> of {stats.total} have approved. {stats.approved === stats.total ? 'Ready to book.' : 'Romi books once everyone signs off.'}</p>
           <span className="mini-bar mini-bar--light" aria-hidden="true"><span style={{ width: `${(stats.approved / stats.total) * 100}%` }} /></span>
@@ -126,7 +127,7 @@ export default function Flights() {
       <section aria-labelledby="packages-title">
         <div className="split-head">
           <h2 id="packages-title" className="h3" tabIndex={-1}>3 packages</h2>
-          <InfoTip label="Romi's order">Packages where everyone lands close together come first. Romi also checks each option against private budgets, and never says whose.</InfoTip>
+          <InfoTip label="How Romi orders these">Packages where everyone lands close together come first. Romi also checks each option against private budgets, and never says whose.</InfoTip>
         </div>
         <div className="filters">
           <label className="field">

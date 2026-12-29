@@ -30,6 +30,18 @@ export function Logo({ onDark = false, height = 44 }) {
 
 export const listNames = (names) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
+// The dashed route from the logo, drawn once when something is really decided:
+// dates locked, a flight sent, a flight approved. With reduced motion it is simply there.
+export function FlightPath() {
+  return (
+    <svg className="flight-path" viewBox="0 0 240 40" aria-hidden="true" fill="none">
+      <mask id="flight-path-mask"><path className="flight-path__reveal" pathLength="1" d="M4 32C60 44 84 6 124 14s48 30 88 6" stroke="#fff" strokeWidth="8" /></mask>
+      <path mask="url(#flight-path-mask)" d="M4 32C60 44 84 6 124 14s48 30 88 6" stroke="currentColor" strokeWidth="2" strokeDasharray="6 5" strokeLinecap="round" />
+      <path className="flight-path__plane" d="m214 8 16 6-14 10-1-7z" fill="currentColor" />
+    </svg>
+  )
+}
+
 const SEATS = [['yes', 'free'], ['maybe', 'maybe'], ['no', "can't go"], ['none', 'no reply']]
 export const countsText = (c) => SEATS.filter(([k]) => c[k]).map(([k, word]) => `${c[k]} ${word}`).join(', ')
 

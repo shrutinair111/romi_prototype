@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
 import { EmptyState } from '../../components/states.jsx'
-import { Button, Dialog, InfoTip, SeatBar, countsText, focusOn, listNames } from '../../components/ui.jsx'
+import { Button, Dialog, FlightPath, InfoTip, SeatBar, countsText, focusOn, listNames } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 
 function WindowOption({ w, checked, suggested, onChange }) {
@@ -70,6 +70,7 @@ export default function Dates() {
       <OrgLayout title="Dates are locked" lede="Everyone has been told. You can unlock within 24 hours if plans change." primary={<Button to="/trip/flights">Go to flights</Button>} actions={<Button variant="secondary" onClick={unlock}>Unlock dates</Button>}>
         <section className="window-pick window-pick--locked window-list" aria-labelledby="locked-title">
           <div className="window-pick__body">
+            <FlightPath />
             <h2 id="locked-title" className="h2" tabIndex={-1}>{lockedWindow.short}</h2>
             <p className="muted small">{lockedWindow.detail}</p>
             <SeatBar counts={lockedWindow.counts} />

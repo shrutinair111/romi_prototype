@@ -173,7 +173,7 @@ export const packages = [
     ],
   },
   {
-    id: 'B', title: 'Cheapest total', match: 78, total: 2440, avg: 488, spread: '4h 10m', spreadMin: 250, overBudget: 0,
+    id: 'B', title: 'Lowest fares', match: 78, total: 2440, avg: 488, spread: '4h 10m', spreadMin: 250, overBudget: 0,
     summary: 'The lowest fares of the three. One traveler lands more than 3 hours before anyone else.',
     flights: [
       { who: 'alex', arrives: '6:05 AM' }, { who: 'marcus', arrives: '9:15 AM' }, { who: 'priya', arrives: '10:15 AM' },
