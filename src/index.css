@@ -21,8 +21,8 @@
   --sidebar: #1b4c58;
   --focus: #2c6d7f;
   --radius: 14px;
-  --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display: 'DM Sans', var(--font);
+  --font: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'DM Sans Variable', var(--font);
   color-scheme: light;
 }
 
