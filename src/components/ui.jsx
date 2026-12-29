@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom'
 import logoOnDark from '../assets/romi-logo-on-dark.png'
 import logoOnLight from '../assets/romi-logo-on-light.png'
 
+// Move focus after the thing that had it goes away, so keyboard and screen reader
+// users land on the result instead of the top of the page.
+export function focusOn(id) {
+  setTimeout(() => {
+    const el = document.getElementById(id)
+    if (!el) return
+    if (!el.matches('a, button, input, select, textarea')) el.setAttribute('tabindex', '-1')
+    el.focus()
+  }, 30)
+}
+
 // Brand wordmark exported from the Figma file (both variants have transparent backgrounds).
 export function Logo({ onDark = false, height = 44 }) {
   return (
@@ -193,14 +204,24 @@ export function Dialog({ open, onClose, labelledBy, describedBy, children, initi
 }
 
 // Polite live-region toast with an optional action (e.g. Undo). Rendered once in App.
+// The timer waits while someone is pointing at it or has focus inside (WCAG 2.2.1).
 export function Toast({ toast, onDismiss }) {
+  const [held, setHeld] = useState(false)
   useEffect(() => {
-    if (!toast) return
+    if (!toast || held) return
     const t = setTimeout(onDismiss, 10000)
     return () => clearTimeout(t)
-  }, [toast, onDismiss])
+  }, [toast, held, onDismiss])
   return (
-    <div className="toast-region" role="status" aria-live="polite">
+    <div
+      className="toast-region"
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
       {toast && (
         <div className="toast" key={toast.key}>
           <span>{toast.message}</span>
@@ -209,14 +230,15 @@ export function Toast({ toast, onDismiss }) {
               type="button"
               className="toast__action"
               onClick={() => {
-                toast.onAction?.()
+                setHeld(false)
                 onDismiss()
+                toast.onAction?.()
               }}
             >
               {toast.actionLabel}
             </button>
           )}
-          <button type="button" className="toast__close" aria-label="Dismiss notification" onClick={onDismiss}>
+          <button type="button" className="toast__close" aria-label="Dismiss notification" onClick={() => { setHeld(false); onDismiss() }}>
             ×
           </button>
         </div>

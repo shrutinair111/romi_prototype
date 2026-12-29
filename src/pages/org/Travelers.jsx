@@ -92,7 +92,6 @@ export default function Travelers() {
 
   return (
     <OrgLayout
-      eyebrow={`Trip · ${trip.name}`}
       title="Travelers"
       badge={<span className="count-pill">{travelers.length} people</span>}
       actions={

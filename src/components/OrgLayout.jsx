@@ -24,7 +24,7 @@ function Icon({ name }) {
  * Shell for the organizer's trip workspace (TM-06 to TM-10).
  * Desktop: dark sidebar with trips + trip navigation. Mobile: top bar + scrollable tab row.
  */
-export default function OrgLayout({ eyebrow, title, badge, actions, hero, children, aside }) {
+export default function OrgLayout({ title, lede, badge, actions, primary, hero, children, aside }) {
   const { trip, stats, travelers } = useApp()
   const pending = travelers.filter((t) => !t.you && (t.joined !== 'yes' || t.budget === 'pending' || !t.flight)).length
   const nav = [
@@ -113,16 +113,19 @@ export default function OrgLayout({ eyebrow, title, badge, actions, hero, childr
         </nav>
 
         {hero}
-        {(title || actions) && (
+        {title && (
           <div className="page-head">
             <div>
-              {eyebrow && <p className="eyebrow">{eyebrow}</p>}
               <div className="page-head__title">
                 <h1 className="h1-sm">{title}</h1>
                 {badge}
               </div>
+              {lede && <p className="muted">{lede}</p>}
             </div>
-            {actions && <div className="page-head__actions">{actions}</div>}
+            <div className="page-head__actions">
+              {actions}
+              {primary && <div className="only-wide">{primary}</div>}
+            </div>
           </div>
         )}
         <div className={`content content--org ${aside ? 'content--split content--org-split' : ''}`}>
@@ -131,6 +134,8 @@ export default function OrgLayout({ eyebrow, title, badge, actions, hero, childr
           </main>
           {aside && <aside className="content__aside">{aside}</aside>}
         </div>
+        {/* On phones the main action sits in a bottom bar, last in the reading order. */}
+        {primary && <div className="action-bar only-narrow">{primary}</div>}
       </div>
     </div>
   )

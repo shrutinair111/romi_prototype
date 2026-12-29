@@ -47,7 +47,6 @@ export default function Dates() {
 
   return (
     <OrgLayout
-      eyebrow="Module · Dates"
       title="Date availability"
       badge={
         datesLocked ? (

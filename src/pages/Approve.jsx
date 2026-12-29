@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import Layout from '../components/Layout.jsx'
-import { Button, Dialog, Eyebrow } from '../components/ui.jsx'
+import { Button, Dialog, Eyebrow, focusOn } from '../components/ui.jsx'
 import { useTraveler } from '../state.jsx'
 
 const START = 6
@@ -100,6 +100,7 @@ export default function Approve() {
   const undo = () => {
     setApproval(null)
     notify('Approval undone. Nothing was booked.')
+    focusOn('resp-title')
   }
   const confirm = () => {
     setApproval('approved')
@@ -107,6 +108,7 @@ export default function Approve() {
     setMode(null)
     log('romi', 'counted a new flight approval')
     notify('Flight approved. You can undo for 10 minutes.', { actionLabel: 'Undo', onAction: undo })
+    focusOn('approved-title')
   }
 
   return (
@@ -139,10 +141,10 @@ export default function Approve() {
       <section aria-labelledby="resp-title">
         <h2 id="resp-title" className="eyebrow">Your response</h2>
         {approval === 'approved' ? (
-          <div className="approved-card" role="status">
+          <div className="approved-card">
             <span className="approved-card__icon" aria-hidden="true">✓</span>
             <div>
-              <p className="strong">You approved this flight</p>
+              <h3 id="approved-title" className="strong">You approved this flight</h3>
               <p className="muted small">
                 Romi books it once all {trip.travelerCount} travelers approve.{' '}
                 {undoLeft > 0 ? `You can undo for ${undoLeft} more minute${undoLeft === 1 ? '' : 's'}.` : 'The 10-minute undo window has closed. Message Alex if something changes.'} {note && `Your note to Alex: "${note}"`}
