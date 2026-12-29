@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import ConcernDecision, { useConcernTitle } from '../../components/ConcernDecision.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
 import { EmptyState } from '../../components/states.jsx'
 import { Avatar, Button, FlightPath, InfoTip, focusOn } from '../../components/ui.jsx'
@@ -64,7 +65,8 @@ function PackageCard({ p, selected, onSelect, open, onToggle, travelers, withinH
 
 // TM-08 · Flight coordination
 export default function Flights() {
-  const { travelers, stats, packages, datesLocked, lockedWindow, selectedPackage, setSelectedPackage, packageSent, setPackageSent, notify, log } = useApp()
+  const { travelers, stats, packages, datesLocked, lockedWindow, selectedPackage, setSelectedPackage, packageSent, setPackageSent, concern, notify, log } = useApp()
+  const concernTitle = useConcernTitle()
   const [sort, setSort] = useState('fit')
   const [expanded, setExpanded] = useState({})
   const [adjust, setAdjust] = useState({})
@@ -83,6 +85,14 @@ export default function Flights() {
         <EmptyState title="Lock your dates first" action={<Button to="/trip/dates">Go to dates</Button>}>
           Romi compares flights once the group has dates. {stats.dates} of {stats.total} travelers have answered so far.
         </EmptyState>
+      </OrgLayout>
+    )
+  }
+
+  if (concern?.status === 'open') {
+    return (
+      <OrgLayout title={concernTitle} lede="Private to you. The group hasn't been told, and booking is on hold until you choose.">
+        <ConcernDecision />
       </OrgLayout>
     )
   }
@@ -118,6 +128,7 @@ export default function Flights() {
         <section className="sent" aria-labelledby="sent-title">
           <FlightPath />
           <h2 id="sent-title" className="h3" tabIndex={-1}>{stats.approved === stats.total ? `Everyone approved Package ${selectedPackage}` : `Package ${selectedPackage} is with the group`}</h2>
+          {concern?.status === 'exploring' && <p>You're comparing other dates privately. <Link to="/trip/dates" className="link">Back to comparing</Link></p>}
           <p><strong className="big-num">{stats.approved}</strong> of {stats.total} have approved. {stats.approved === stats.total ? 'Ready to book.' : 'Romi books once everyone signs off.'}</p>
           <span className="mini-bar mini-bar--light" aria-hidden="true"><span style={{ width: `${(stats.approved / stats.total) * 100}%` }} /></span>
           {stats.approved < stats.total && <p className="small">Need someone to move faster? <Link to="/trip/travelers" className="link">Go to travelers</Link></p>}

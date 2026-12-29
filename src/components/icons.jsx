@@ -12,7 +12,6 @@ const PATHS = {
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5h.01" /></>,
-  private: <path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.300-1.5 7.500-5 7.500-9.500V6z" />,
 }
 
 export function Icon({ name, size = 20 }) {

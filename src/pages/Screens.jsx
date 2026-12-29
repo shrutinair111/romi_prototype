@@ -31,7 +31,7 @@ const FLOWS = [
       ['/trip/travelers', 'TM-06', 'Traveler management', 'Status table, nudge preview, add traveler'],
       ['/trip/dates', 'TM-07', 'Group availability', 'Anonymous counts, recommendation, lock dialog'],
       ['/trip/flights', 'TM-08', 'Flight coordination', 'Packages, private costs, send to group'],
-      ['/approve', 'TM-09', 'Flight approval (traveler)', 'Boarding pass, arrival check, confirm and undo'],
+      ['/approve', 'TM-09', 'Flight approval (traveler)', 'Boarding pass, confirm and undo, or privately say it does not work'],
     ],
   },
   {

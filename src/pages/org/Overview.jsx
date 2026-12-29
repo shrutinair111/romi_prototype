@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useConcernTitle } from '../../components/ConcernDecision.jsx'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
 import { Icon } from '../../components/icons.jsx'
@@ -46,7 +47,7 @@ export function ActivityFeed() {
 
 // TM-10 · Trip overview dashboard. The top card is always the single next decision.
 export default function Overview() {
-  const { trip, travelers, stats, datesLocked, lockedWindow, packageSent, selectedPackage, draft, resent, setResent, notify, log } = useApp()
+  const { trip, travelers, stats, datesLocked, lockedWindow, packageSent, selectedPackage, concern, draft, resent, setResent, notify, log } = useApp()
   const [nudgeFor, setNudgeFor] = useState([])
   const closeNudge = useCallback(() => setNudgeFor([]), [])
 
@@ -61,7 +62,10 @@ export default function Overview() {
     notify(`Invite re-sent to ${first(t)} by text message.`)
   }
 
-  const next = travelers.length === 1
+  const concernTitle = useConcernTitle()
+  const next = concern?.status === 'open'
+    ? { private: true, title: concernTitle, body: "The group hasn't been told. Keep the package, or look at other dates.", action: <Button to="/trip/flights">Decide privately</Button> }
+    : travelers.length === 1
     ? { title: 'Invite your group', body: 'Add at least one person and Romi starts collecting dates.', action: <Button to="/trip/travelers">Add travelers</Button> }
     : !datesLocked
     ? { title: 'Lock your trip dates', body: `${stats.dates} of ${stats.total} have answered. Romi suggests ${stats.best.short}.`, action: <Button to="/trip/dates">Choose the dates</Button> }
@@ -137,7 +141,7 @@ export default function Overview() {
     >
       <section className={`next ${next.calm ? 'next--calm' : ''}`} aria-labelledby="next-title">
         <div>
-          <p className="small">{next.calm ? 'On track' : 'Your next step'}</p>
+          <p className="small">{next.private ? 'Private to you' : next.calm ? 'On track' : 'Your next step'}</p>
           <h2 id="next-title">{next.title}</h2>
           <p>{next.body}</p>
         </div>

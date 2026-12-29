@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import ConcernDialog from '../components/ConcernDialog.jsx'
 import { Icon } from '../components/icons.jsx'
 import Layout from '../components/Layout.jsx'
 import { EmptyState, usePreviewState } from '../components/states.jsx'
@@ -90,10 +91,12 @@ function BoardingPass() {
 }
 
 export default function Approve() {
-  const { approval, setApproval, undoLeft, packageSent, playToApproval, prefs, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
+  const { approval, setApproval, undoLeft, concern, takeBackConcern, packageSent, playToApproval, prefs, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
   const waiting = usePreviewState() === 'empty' || !packageSent
   const [mode, setMode] = useState(null) // null | 'note'
   const [note, setNote] = useState('')
+  const [concernOpen, setConcernOpen] = useState(false)
+  const closeConcern = useCallback(() => setConcernOpen(false), [])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const backRef = useRef(null)
   const approvedCount = stats.approved
@@ -128,7 +131,7 @@ export default function Approve() {
   return (
     <Layout
       actions={
-        approval !== 'approved' && (
+        approval !== 'approved' && (!concern || concern.status === 'kept') && (
           <>
             <p className="action-bar__status">Nothing is booked until you confirm.</p>
             <div className="action-bar__buttons">
@@ -176,8 +179,20 @@ export default function Approve() {
             </div>
             {undoLeft > 0 && <Button variant="secondary" onClick={undo}>Undo</Button>}
           </div>
+        ) : concern && concern.status !== 'kept' ? (
+          <div className="state">
+            <h3 id="concern-title" className="strong">Alex has your note</h3>
+            <p>Only Alex can see it{concern.named ? ', with your name' : ', without your name'}. Nothing is booked while they decide, and the group hasn't been told.</p>
+            <Button variant="secondary" onClick={() => { takeBackConcern(); notify('Note taken back. Alex no longer sees it.'); focusOn('resp-title') }}>Take it back</Button>
+          </div>
         ) : (
           <div className="response-actions">
+            {concern?.status === 'kept' && (
+              <div className="state">
+                <h3 className="strong">Alex is keeping {trip.dates}</h3>
+                <p>They saw your note and chose to stay with these dates and flights. You can still join by approving. If you can't, nothing is booked for you.</p>
+              </div>
+            )}
             <button type="button" className="btn btn--secondary" aria-expanded={mode === 'note'} aria-controls="note-panel" onClick={() => setMode(mode === 'note' ? null : 'note')}>
               Add a note for Alex
             </button>
@@ -186,10 +201,14 @@ export default function Approve() {
               <textarea id="note" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="note-hint" />
               <p id="note-hint" className="field__hint">Sent with your approval. Alex sees that it's from you.</p>
             </div>
+            {!concern && (
+              <button type="button" className="btn btn--ghost" onClick={() => setConcernOpen(true)}>This doesn't work for me</button>
+            )}
           </div>
         )}
       </section>
 
+      <ConcernDialog open={concernOpen} onClose={closeConcern} />
       <Dialog
         open={confirmOpen}
         onClose={closeDialog}

@@ -35,6 +35,9 @@ export function AppProvider({ children }) {
   const [budget, setBudget] = useState({ min: 600, max: 1200, preset: 'custom', saved: false, skipped: false })
   const [prefs, setPrefs] = useState({ airport: 'AUS', nearby: true, arrival: 'morning', checks: { noRedEye: true }, saved: false })
   // An approval belongs to the exact package and dates it was given for.
+  // "This doesn't work for me": status is 'open' | 'kept' | 'exploring'. It belongs to one offer,
+  // so choosing new dates or another package clears it.
+  const [concernState, setConcern] = useState(null)
   const [approvedFor, setApprovedFor] = useState(null) // null | { key, at }
   const [now, setNow] = useState(() => Date.now())
 
@@ -80,6 +83,10 @@ export function AppProvider({ children }) {
   const datesLocked = (allDone && pathname !== '/trip/dates') || approvedPreview ? lockedState || 'A' : nobody ? false : lockedState
   const packageSent = (allDone && pathname !== '/trip/dates') || approvedPreview || (!nobody && sentState)
 
+  const offerKey = `${datesLocked}-${selectedPackage}`
+  const concern = packageSent && !preview && concernState?.key === offerKey ? concernState : null
+  const cannotMake = concern && concern.kind !== 'flights' ? datesLocked : null
+
   // Travelers with Marcus's live status merged in.
   const travelers = useMemo(() => {
     const live = [
@@ -88,7 +95,7 @@ export function AppProvider({ children }) {
         const budgetState = budget.saved ? 'done' : budget.skipped ? 'skipped' : 'pending'
         const note = budgetState === 'pending' ? 'Joined 2d ago · budget still open' : 'Joined 2d ago'
         const name = profile.name.trim() || p.name
-        return { ...p, name, initial: name[0].toUpperCase(), contact: profile.contact || p.contact, availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
+        return { ...p, name, initial: name[0].toUpperCase(), contact: profile.contact || p.contact, availability: cannotMake ? { ...availability, [cannotMake]: 'no' } : availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
       }),
       ...added.map((a, i) => ({
         ...a,
@@ -107,10 +114,9 @@ export function AppProvider({ children }) {
     if (allDone) return live.map((t) => ({ ...t, joined: 'yes', availability: { A: 'yes', B: 'maybe', C: 'maybe', ...t.availability }, budget: 'done', flight: true, note: 'All set' }))
     return live
   },
-    [nobody, allDone, pathname, profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
+    [nobody, allDone, pathname, cannotMake, profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
   )
 
-  const offerKey = `${datesLocked}-${selectedPackage}`
   const approval = approvedPreview || (packageSent && approvedFor?.key === offerKey) ? 'approved' : null
   const undoLeft = approval && approvedFor ? Math.max(0, Math.ceil(UNDO_MINUTES - (now - approvedFor.at) / 60000)) : 0
   const setApproval = useCallback(
@@ -192,6 +198,21 @@ export function AppProvider({ children }) {
     }
   }, [lockedWindow, selectedPackage, packages, fareShift, profile.name])
 
+  const sendConcern = useCallback(
+    (c) => {
+      setApprovedFor(null)
+      setConcern({ ...c, status: 'open', key: offerKey })
+      // The feed never names who wrote in, even though the store knows.
+      log('romi', 'passed you a private note')
+    },
+    [offerKey, log],
+  )
+  const takeBackConcern = useCallback(() => {
+    setConcern(null)
+    setActivity((a) => a.filter((x) => x.text !== 'passed you a private note'))
+  }, [])
+  const resolveConcern = useCallback((status) => setConcern((c) => c && { ...c, status }), [])
+
   // Jump the shared story to the moment a flight is with the group. Used by the screen index.
   const playToApproval = useCallback(() => {
     setDatesLocked((d) => d || 'A')
@@ -199,7 +220,7 @@ export function AppProvider({ children }) {
   }, [])
 
   const value = {
-    playToApproval,
+    playToApproval, concern, sendConcern, takeBackConcern, resolveConcern,
     trip, travelers, stats, packages, myFlight, undoLeft,
     profile, setProfile, availability, setAvailability, budget, setBudget, prefs, setPrefs, approval, setApproval,
     draft, setDraft, datesLocked, setDatesLocked, lockedWindow, selectedPackage, setSelectedPackage,
