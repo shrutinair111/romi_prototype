@@ -1,0 +1,77 @@
+/* Romi design tokens. Components use these names and never raw values.
+   Contrast ratios are measured against the lightest surface each color is used on. */
+:root {
+  /* Color, named by job */
+  --ink: #1b4c58;            /* headings and strong text (9.6:1 on white) */
+  --ink-2: #3d4f54;          /* body text (8.6:1) */
+  --muted: #53636a;          /* secondary text (6.2:1 on white, 5.2:1 on green tint) */
+  --teal: #2c6d7f;           /* actions and selection only (5.8:1 with white) */
+  --teal-dark: #1b4c58;      /* action, hover */
+  --teal-tint: #eaf1f4;      /* selected and informational surfaces */
+  --green: #3e7a57;          /* done (5.1:1) */
+  --green-ink: #1f5236;
+  --green-tint: #deeee3;
+  --orange: #a84e14;         /* needs you (5.6:1) */
+  --orange-ink: #6e3a0e;
+  --orange-tint: #fbe7cb;
+  --red: #b03a2e;            /* errors only */
+  --red-ink: #7d2219;
+  --red-tint: #f8dcd8;
+  --cream: #fdf8f4;          /* Romi's suggestion, and the invite card */
+  --surface: #ffffff;
+  --surface-2: #f4f7f8;      /* quiet grouping */
+  --surface-3: #e6ecee;      /* tracks and neutral chips */
+  --border: #d5dee1;         /* decorative lines */
+  --control: #7d8e94;        /* control borders (3.4:1, WCAG 1.4.11) */
+  --brand-dark: #1b4c58;     /* sidebar and welcome */
+  --on-dark: #ffffff;
+  --on-dark-2: rgb(255 255 255 / 0.88);
+  --on-dark-line: rgb(255 255 255 / 0.2);
+  --on-dark-fill: rgb(255 255 255 / 0.1);
+  --on-dark-accent: #a9e1f0;
+  --inverse: #12343c;        /* toast and tooltips */
+  --scrim: rgb(15 42 49 / 0.6);
+  --focus: #2c6d7f;
+
+  /* Type: 7 sizes, 3 weights */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+  --regular: 500;
+  --bold: 700;
+  --font: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'DM Sans Variable', var(--font);
+  --mono: ui-monospace, 'JetBrains Mono', monospace;
+
+  /* Space: 7 steps on a 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Shape: 4 radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Elevation: flat by default, two levels above it */
+  --shadow-raised: 0 4px 16px rgb(27 76 88 / 0.1);
+  --shadow-overlay: 0 16px 40px rgb(0 0 0 / 0.24);
+
+  /* Motion: feedback, movement, the flight path */
+  --fast: 120ms;
+  --base: 200ms;
+  --slow: 640ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --target: 44px;            /* smallest touch target */
+  color-scheme: light;
+}
