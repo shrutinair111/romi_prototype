@@ -57,6 +57,17 @@ function RouteFocus() {
   return null
 }
 
+// HashRouter reads "#main" as a route, so a plain anchor would leave the page. Move focus instead.
+function SkipLink() {
+  const skip = (e) => {
+    e.preventDefault()
+    const main = document.getElementById('main')
+    main?.setAttribute('tabindex', '-1')
+    main?.focus()
+  }
+  return <a className="skip-link" href="#main" onClick={skip}>Skip to content</a>
+}
+
 function GlobalToast() {
   const { toast, dismissToast } = useApp()
   return <Toast toast={toast} onDismiss={dismissToast} />
@@ -65,7 +76,7 @@ function GlobalToast() {
 export default function App() {
   return (
     <AppProvider>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <SkipLink />
       <RouteFocus />
       <Routes>
         <Route path="/" element={<Welcome />} />
