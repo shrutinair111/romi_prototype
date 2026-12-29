@@ -232,3 +232,8 @@ input:checked + .radio-dot { border: 7px solid var(--teal); }
 .welcome__resume { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; padding: var(--space-3) var(--space-4); border: 1px solid var(--on-dark-2); border-radius: var(--radius-lg); background: var(--on-dark-fill); color: var(--on-dark); text-decoration: none; }
 .welcome__resume:hover .strong { text-decoration: underline; }
 .welcome__resume .small, .welcome__resume .strong { color: var(--on-dark); }
+
+/* One dropdown style. The browser's own arrow ignores padding and sits on the edge,
+   so draw it at the same inset as the text. Colors match --ink; long labels stop before it. */
+select.input { -webkit-appearance: none; appearance: none; padding-left: var(--space-4); padding-right: var(--space-7); text-overflow: ellipsis; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231b4c58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--space-4) center; }
+@media (forced-colors: active) { select.input { -webkit-appearance: auto; appearance: auto; background-image: none; } }
