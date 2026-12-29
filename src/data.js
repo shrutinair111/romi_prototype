@@ -27,10 +27,15 @@ export const otherTrips = [
 
 // ---------- Traveler flow ----------
 export const windows = [
-  { id: 'A', label: 'Mar 14 – Mar 21, 2026', short: 'Mar 14 – 21', detail: 'Sat → Sat · 7 nights', flight: '~$480', flightNote: 'incl. weekend departure', price: 480, popular: true },
-  { id: 'B', label: 'Mar 21 – Mar 28, 2026', short: 'Mar 21 – 28', detail: 'Sat → Sat · 7 nights', flight: '~$520', flightNote: 'Sat-Sat sweet spot', price: 520 },
-  { id: 'C', label: 'Apr 4 – Apr 11, 2026', short: 'Apr 4 – 11', detail: 'Sat → Sat · 7 nights · Easter week', flight: '~$610', flightNote: 'Easter week, pricier', price: 610 },
+  { id: 'A', start: '2026-03-14', label: 'Mar 14 – Mar 21, 2026', short: 'Mar 14 – 21', detail: 'Sat → Sat · 7 nights', flight: '~$480', flightNote: 'incl. weekend departure', price: 480, popular: true },
+  { id: 'B', start: '2026-03-21', label: 'Mar 21 – Mar 28, 2026', short: 'Mar 21 – 28', detail: 'Sat → Sat · 7 nights', flight: '~$520', flightNote: 'Sat-Sat sweet spot', price: 520 },
+  { id: 'C', start: '2026-04-04', label: 'Apr 4 – Apr 11, 2026', short: 'Apr 4 – 11', detail: 'Sat → Sat · 7 nights · Easter week', flight: '~$610', flightNote: 'Easter week, pricier', price: 610 },
 ]
+
+// What a round trip on this route usually costs per person (sample data).
+// Organizers see the tier this produces, never the fare itself.
+export const typicalFare = { low: 500, high: 600 }
+export const priceTier = (fare) => (fare < typicalFare.low ? 'low' : fare > typicalFare.high ? 'high' : 'average')
 
 export const presets = [
   { id: 'budget', label: 'Budget', min: 400, max: 700 },
@@ -73,17 +78,19 @@ export const myFlight = {
   to: { code: 'BCN', city: 'Barcelona, ES', time: '9:15 AM', date: 'Sun, Mar 15' },
   duration: '13h 05m',
   stops: '1 stop · MAD',
+  via: ' via MAD',
   cabin: 'Economy',
   baggage: '1 carry-on',
   seat: 'Not assigned',
   cost: 487,
   card: 'ending 4417',
-  groupWindow: { start: 8 + 35 / 60, end: 9 + 50 / 60, label: '8:35–9:50 AM' },
-  arrivalHour: 9.25,
 }
 
 // Other travelers' arrival hours (local BCN time) for the timeline.
 // Only arrival times are shown, never origins or costs (audit fix C1).
+// In Package C he takes a later, non-stop flight. Package B keeps his Package A flight.
+export const myFlightInC = { airline: 'Level', number: 'LV 2604', departs: '6:05 PM', arrives: '11:10 AM', duration: '10h 05m', stops: 'non-stop', via: '', cost: 598 }
+
 export const groupArrivals = [
   { initial: 'D', name: 'Dev', hour: 8 + 35 / 60, color: '#A84E14' },
   { initial: 'P', name: 'Priya', hour: 8 + 40 / 60, color: '#8B61B8' },
@@ -148,30 +155,33 @@ export const people = [
 ]
 
 // Package A matches the traveler's flight on the approval screen.
-// Organizer view: everyone's arrival time is visible, other people's cost is not (audit fix C1).
+// Fares, airlines and routes are here to compute tiers and the traveler's own flight.
+// Organizer screens only ever show arrival times and the price tier (audit fix C1).
+// overBudget only lowers a package in Romi's order. The count is never shown,
+// because in a group this small it would point at someone.
 export const packages = [
   {
-    id: 'A', title: 'Best alignment', match: 96, total: 2882, avg: 576, spread: '1h 15m', pick: true,
-    summary: 'All 5 land at BCN between 8:35 AM – 9:50 AM on Mar 15. Tightest cluster of any package.',
+    id: 'A', title: 'Best alignment', match: 96, total: 2882, avg: 576, spread: '1h 15m', spreadMin: 75, overBudget: 0, pick: true,
+    summary: 'Everyone lands between 8:35 and 9:50 AM, the closest together of the three.',
     flights: [
       { who: 'alex', departs: '7:20 PM', duration: '8h 25m', stops: 'non-stop', arrives: '9:45 AM', airline: 'Iberia', cost: 612 },
       { who: 'marcus', departs: '1:10 PM', duration: '13h 05m', stops: '1 stop · MAD', arrives: '9:15 AM', airline: 'Iberia', cost: 487 },
-      { who: 'priya', departs: '8:50 AM', duration: '14h 50m', stops: '1 stop · LHR', arrives: '8:40 AM', airline: 'British Airways', cost: 671, note: 'Longest travel day in the group (14h 50m with a London stop)' },
+      { who: 'priya', departs: '8:50 AM', duration: '14h 50m', stops: '1 stop · LHR', arrives: '8:40 AM', airline: 'British Airways', cost: 671, longDay: true },
       { who: 'dev', departs: '4:30 PM', duration: '9h 05m', stops: 'non-stop', arrives: '8:35 AM', airline: 'Iberia', cost: 594 },
       { who: 'jamie', departs: '8:15 PM', duration: '7h 35m', stops: 'non-stop', arrives: '9:50 AM', airline: 'Level', cost: 518 },
     ],
   },
   {
-    id: 'B', title: 'Cheapest total', match: 78, total: 2440, avg: 488, spread: '4h 10m',
-    summary: 'Group total $2,440 · 1 traveler arrives 4h before the others.',
+    id: 'B', title: 'Cheapest total', match: 78, total: 2440, avg: 488, spread: '4h 10m', spreadMin: 250, overBudget: 0,
+    summary: 'The lowest fares of the three. One traveler lands more than 3 hours before anyone else.',
     flights: [
       { who: 'alex', arrives: '6:05 AM' }, { who: 'marcus', arrives: '9:15 AM' }, { who: 'priya', arrives: '10:15 AM' },
       { who: 'dev', arrives: '9:40 AM' }, { who: 'jamie', arrives: '9:50 AM' },
     ],
   },
   {
-    id: 'C', title: 'Most direct', match: 84, total: 3120, avg: 624, spread: '2h 20m', warning: '1 budget over',
-    summary: 'All non-stop, but 1 traveler would go over their budget.',
+    id: 'C', title: 'Most direct', match: 84, total: 3120, avg: 624, spread: '2h 20m', spreadMin: 140, overBudget: 1,
+    summary: 'All non-stop flights, with the highest fares of the three.',
     flights: [
       { who: 'alex', arrives: '9:45 AM' }, { who: 'marcus', arrives: '11:10 AM' }, { who: 'priya', arrives: '10:30 AM' },
       { who: 'dev', arrives: '8:50 AM' }, { who: 'jamie', arrives: '9:50 AM' },

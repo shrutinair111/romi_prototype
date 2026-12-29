@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
-import { Avatar, Button, InfoTip } from '../../components/ui.jsx'
+import { Avatar, Button } from '../../components/ui.jsx'
 import { TODAY } from '../../data.js'
 import { useApp } from '../../state.jsx'
 
@@ -54,17 +54,16 @@ export function ActivityFeed() {
 
 // TM-10 · Trip overview dashboard (Command Center)
 export default function Overview() {
-  const { trip, travelers, stats, datesLocked, lockedWindow, packageSent, packages, draft, resent, setResent, notify, log } = useApp()
+  const { trip, travelers, stats, datesLocked, lockedWindow, packageSent, selectedPackage, draft, resent, setResent, notify, log } = useApp()
   const [nudgeFor, setNudgeFor] = useState([])
   const closeNudge = useCallback(() => setNudgeFor([]), [])
 
-  const days = Math.round((new Date(`${trip.start}T12:00:00`) - TODAY) / 86400000)
+  const days = Math.round((new Date(`${(lockedWindow || stats.best).start}T12:00:00`) - TODAY) / 86400000)
   const states = travelers.map((t) => ({ t, s: personStates(t) }))
   const fullyDone = states.filter(({ s }) => Object.values(s).every((v) => v === 'done' || v === 'skipped')).length
   const notOpened = travelers.filter((t) => t.joined !== 'yes')
   const pendingCount = travelers.length - fullyDone - notOpened.length
   const budgetPending = travelers.filter((t) => t.joined === 'yes' && t.budget === 'pending')
-  const pick = packages[0]
 
   const resend = (t) => {
     setResent((r) => ({ ...r, [t.id]: true }))
@@ -76,7 +75,7 @@ export default function Overview() {
   if (!datesLocked) {
     needed.push({ id: 'dates', urgent: true, title: 'Lock your trip dates', body: `${stats.dates} of ${stats.total} responded. Romi recommends ${stats.best.short}.`, action: <Button to="/trip/dates" size="sm">Review →</Button> })
   } else if (!packageSent) {
-    needed.push({ id: 'flights', urgent: true, title: 'Pick a flight package', body: 'Romi found 3. Your pick gets sent to the group for approval.', action: <Button to="/trip/flights" size="sm">Review →</Button> })
+    needed.push({ id: 'flights', urgent: true, title: 'Pick a flight package', body: 'Romi has 3 to compare. Your pick goes to the group for approval.', action: <Button to="/trip/flights" size="sm">Review →</Button> })
   } else if (stats.approved < stats.total) {
     needed.push({ id: 'approvals', title: 'Waiting on flight approvals', body: `${stats.approved} of ${stats.total} approved. Romi books once everyone signs off.`, action: <Button to="/trip/flights" variant="secondary" size="sm">View status</Button> })
   }
@@ -106,7 +105,7 @@ export default function Overview() {
       ? { id: 'flights', name: 'Flights', icon: '✈', status: 'Waiting', tone: 'gray', line: 'Unlocks after dates are locked', foot: 'Depends on: Dates' }
       : !packageSent
         ? { id: 'flights', name: 'Flights', icon: '✈', status: 'Review needed', tone: 'orange', line: '3 packages · awaiting your pick', foot: 'Romi pick: Package A', to: '/trip/flights', cta: 'Review →' }
-        : { id: 'flights', name: 'Flights', icon: '✈', status: 'Sent', tone: 'green', line: `${stats.approved} of ${stats.total} approved`, foot: 'Package A sent to the group', to: '/trip/flights' },
+        : { id: 'flights', name: 'Flights', icon: '✈', status: 'Sent', tone: 'green', line: `${stats.approved} of ${stats.total} approved`, foot: `Package ${selectedPackage} sent to the group`, to: '/trip/flights' },
     { id: 'budget', name: 'Budget', icon: '$', status: budgetIncomplete ? 'In progress' : 'Done', tone: budgetIncomplete ? 'orange' : 'green', line: `${stats.budgetDone} of ${stats.total} submitted · private to each`, foot: budgetPending.length ? `${budgetPending.map((t) => t.name.split(' ')[0]).join(' + ')} still pending` : 'Everyone has answered' },
     { id: 'stays', name: 'Stays', icon: '⌂', status: 'Not started', tone: 'gray', line: 'Unlocks after flights are picked', foot: draft.tools.stays ? 'Depends on: Flights' : 'Add anytime' },
     { id: 'itinerary', name: 'Itinerary', icon: '◆', status: 'Not started', tone: 'gray', line: 'Day-by-day planning · voting', foot: 'Opt in anytime' },
@@ -135,7 +134,7 @@ export default function Overview() {
         </div>
       </div>
       <div className="trip-hero__actions">
-        <Button variant="outline-light" onClick={() => notify('Update shared with the group chat: dates voting is open, 4 of 5 responded.')}>Share update</Button>
+        <Button variant="outline-light" onClick={() => notify(`Update shared: ${stats.dates} of ${stats.total} have answered on dates.`)}>Share update</Button>
         <Button variant="light" to="/trip/travelers">+ Add traveler</Button>
       </div>
     </section>
@@ -176,32 +175,6 @@ export default function Overview() {
                 <span>🗓 Dates</span><span>$ Budget</span><span>✈ Flight</span><span>✓ done · … pending · – skipped · ✕ not opened</span>
               </p>
             </div>
-          </section>
-
-          <section aria-labelledby="pick-title">
-            <h2 id="pick-title" className="eyebrow">★ Romi flight pick</h2>
-            {datesLocked ? (
-              <div className="pick-card">
-                <p className="h3">Package A</p>
-                <p className="muted small">Iberia, BA + Level · all land Mar 15 AM</p>
-                <div className="pick-card__stats">
-                  <p><span className="eyebrow">Avg / person</span><strong>${pick.avg}</strong></p>
-                  <p className="right">
-                    <span className="eyebrow">
-                      Arrival match <InfoTip label="Arrival match">How close together everyone lands. 100% means the whole group lands within the same hour.</InfoTip>
-                    </span>
-                    <strong>{pick.match}%</strong>
-                  </p>
-                </div>
-                <p className="warn-chip"><span aria-hidden="true">⚠ </span>1 traveler near their budget ceiling</p>
-                <Button to="/trip/flights" className="btn--block">See all 3 options →</Button>
-              </div>
-            ) : (
-              <div className="pick-card pick-card--empty">
-                <p>Flight packages appear once you lock dates. Romi will search all 5 home airports at once.</p>
-                <Button to="/trip/dates" variant="secondary" className="btn--block">Go to dates</Button>
-              </div>
-            )}
           </section>
 
           <section aria-labelledby="activity-title">

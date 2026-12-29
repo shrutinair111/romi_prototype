@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import Layout from '../components/Layout.jsx'
 import { Button, Dialog, Eyebrow } from '../components/ui.jsx'
-import { groupArrivals, myFlight as f } from '../data.js'
 import { useTraveler } from '../state.jsx'
 
 const START = 6
@@ -10,15 +9,15 @@ const pos = (h) => `${((h - START) / (END - START)) * 100}%`
 const ticks = ['6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', 'noon']
 
 function ArrivalCheck() {
-  const { trip } = useTraveler()
+  const { trip, myFlight: f } = useTraveler()
   return (
     <section className="arrival-check" aria-labelledby="ac-title">
       <div className="split-head">
         <p className="eyebrow eyebrow--green">Group arrival check</p>
-        <p className="muted small">BCN · Sun, Mar 15</p>
+        <p className="muted small">BCN · {f.to.date}</p>
       </div>
       <h2 id="ac-title" className="h3">
-        You land <span className="text-green">with the group</span>.
+        {f.waitMin ? <>You land {f.waitMin} minutes after the group.</> : <>You land <span className="text-green">with the group</span>.</>}
       </h2>
       {/* Visual timeline is decorative; the sentence below carries the same information. */}
       <div className="timeline" aria-hidden="true">
@@ -26,12 +25,12 @@ function ArrivalCheck() {
           <span>Group window · {f.groupWindow.label}</span>
         </div>
         <div className="timeline__line" />
-        {groupArrivals.map((g) => (
-          <span key={g.initial} className="avatar avatar--sm timeline__dot" style={{ left: pos(g.hour), background: g.color }}>
+        {f.others.map((g) => (
+          <span key={g.id} className="avatar avatar--sm timeline__dot" style={{ left: pos(g.hour), background: g.color }}>
             {g.initial}
           </span>
         ))}
-        <span className="avatar timeline__you" style={{ left: pos(f.arrivalHour) }}>M</span>
+        <span className="avatar timeline__you" style={{ left: pos(f.arrivalHour) }}>{f.traveler[0]}</span>
         <span className="timeline__you-label" style={{ left: pos(f.arrivalHour) }}>You · {f.to.time}</span>
         <div className="timeline__ticks">
           {ticks.map((t, i) => (
@@ -40,15 +39,14 @@ function ArrivalCheck() {
         </div>
       </div>
       <p className="callout">
-        <strong>Looks good.</strong> The group lands between {f.groupWindow.label} and you land at {f.to.time}, so no one
-        waits alone at the airport. Romi will share a meet-up spot once all {trip.travelerCount} travelers approve.
+        The rest of the group lands between {f.groupWindow.label} and you land at {f.to.time}. Romi will share a meet-up spot once all {trip.travelerCount} travelers approve.
       </p>
     </section>
   )
 }
 
 function BoardingPass() {
-  const { trip } = useTraveler()
+  const { trip, myFlight: f } = useTraveler()
   return (
     <section className="pass" aria-label={`Your flight: ${f.airline} ${f.number}`}>
       <div className="pass__head">
@@ -90,12 +88,12 @@ function BoardingPass() {
 }
 
 export default function Approve() {
-  const { approval, setApproval, notify, log, trip } = useTraveler()
+  const { approval, setApproval, undoLeft, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
   const [mode, setMode] = useState(null) // 'note' | 'alternative' | null
   const [note, setNote] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const backRef = useRef(null)
-  const approvedCount = 2 + (approval === 'approved' ? 1 : 0)
+  const approvedCount = stats.approved
 
   const closeDialog = useCallback(() => setConfirmOpen(false), [])
 
@@ -107,7 +105,7 @@ export default function Approve() {
     setApproval('approved')
     setConfirmOpen(false)
     setMode(null)
-    log('marcus', 'approved their flight')
+    log('romi', 'counted a new flight approval')
     notify('Flight approved. You can undo for 10 minutes.', { actionLabel: 'Undo', onAction: undo })
   }
 
@@ -128,10 +126,10 @@ export default function Approve() {
         <span className="avatar" style={{ background: '#4A7A86' }} aria-hidden="true">A</span>
         <div>
           <p>
-            <strong>Alex picked Package A</strong> for the group. Review your flight and respond. Romi books only once
+            <strong>Alex picked Package {selectedPackage}</strong> for the group. Review your flight and respond. Romi books only once
             everyone signs off.
           </p>
-          <p className="muted small">10 min ago · 2 of 5 have already approved</p>
+          <p className="muted small">{approvedCount} of {trip.travelerCount} have approved so far</p>
         </div>
       </div>
 
@@ -146,10 +144,11 @@ export default function Approve() {
             <div>
               <p className="strong">You approved this flight</p>
               <p className="muted small">
-                Romi books it once all 5 travelers approve. {note && `Your note to Alex: "${note}"`}
+                Romi books it once all {trip.travelerCount} travelers approve.{' '}
+                {undoLeft > 0 ? `You can undo for ${undoLeft} more minute${undoLeft === 1 ? '' : 's'}.` : 'The 10-minute undo window has closed. Message Alex if something changes.'} {note && `Your note to Alex: "${note}"`}
               </p>
             </div>
-            <Button variant="secondary" onClick={undo}>Undo</Button>
+            {undoLeft > 0 && <Button variant="secondary" onClick={undo}>Undo</Button>}
           </div>
         ) : (
           <div className="stack stack--sm">
@@ -228,7 +227,7 @@ export default function Approve() {
           Approving means Romi can charge your card once all {trip.travelerCount} travelers approve. Check the details below.
         </p>
         <dl className="summary">
-          <div><dt>Flight</dt><dd>{f.airline} {f.number} · {f.from.code} → {f.to.code} via MAD</dd></div>
+          <div><dt>Flight</dt><dd>{f.airline} {f.number} · {f.from.code} → {f.to.code}{f.via}</dd></div>
           <div><dt>Departs</dt><dd>{f.from.date} · {f.from.time} (Austin)</dd></div>
           <div><dt>Arrives</dt><dd>{f.to.date} · {f.to.time} (Barcelona)</dd></div>
           <div><dt>Fare</dt><dd>{f.cabin} · {f.baggage}</dd></div>

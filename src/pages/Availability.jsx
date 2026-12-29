@@ -17,7 +17,7 @@ export default function Availability() {
   const missing = windows.filter((w) => !availability[w.id]).map((w) => `Window ${w.id}`)
 
   const submit = () => {
-    log('marcus', 'updated availability')
+    log('romi', 'updated the date counts')
     notify('Availability saved. Alex only sees group counts.')
     navigate('/budget')
   }

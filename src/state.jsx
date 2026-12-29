@@ -1,5 +1,21 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { initialActivity, packages, people, trip as tripData, windows } from './data.js'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { initialActivity, myFlight as baseFlight, myFlightInC, packages as basePackages, people, priceTier, trip as tripData, windows } from './data.js'
+
+export const UNDO_MINUTES = 10
+
+const hourOf = (time) => {
+  const [, h, m, half] = time.match(/(\d+):(\d+) (AM|PM)/)
+  return (Number(h) % 12) + Number(m) / 60 + (half === 'PM' ? 12 : 0)
+}
+const clock = (hour) => {
+  const m = Math.round(hour * 60)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
+const day = (iso, plus = 0) => {
+  const d = new Date(`${iso}T12:00:00`)
+  d.setDate(d.getDate() + plus)
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+}
 
 const AppContext = createContext(null)
 
@@ -14,7 +30,9 @@ export function AppProvider({ children }) {
   const [availability, setAvailability] = useState({ A: 'yes', C: 'maybe' })
   const [budget, setBudget] = useState({ min: 600, max: 1200, preset: 'custom', saved: false, skipped: false })
   const [prefs, setPrefs] = useState({ airport: 'AUS', nearby: true, arrival: 'morning', checks: { noRedEye: true }, saved: false })
-  const [approval, setApproval] = useState(null) // null | 'approved'
+  // An approval belongs to the exact package and dates it was given for.
+  const [approvedFor, setApprovedFor] = useState(null) // null | { key, at }
+  const [now, setNow] = useState(() => Date.now())
 
   // ----- Organizer (Alex) -----
   const [draft, setDraft] = useState({
@@ -55,8 +73,9 @@ export function AppProvider({ children }) {
       ...people.map((p) => {
         if (p.id !== 'marcus') return { ...p, nudged: !!nudged[p.id], resent: !!resent[p.id] }
         const budgetState = budget.saved ? 'done' : budget.skipped ? 'skipped' : 'pending'
-        const note = budgetState === 'pending' ? 'Joined 2d ago · opened budget page but never submitted' : 'Joined 2d ago'
-        return { ...p, availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
+        const note = budgetState === 'pending' ? 'Joined 2d ago · budget still open' : 'Joined 2d ago'
+        const name = profile.name.trim() || p.name
+        return { ...p, name, initial: name[0].toUpperCase(), contact: profile.contact || p.contact, availability, budget: budgetState, flight: prefs.saved, note, nudged: !!nudged.marcus }
       }),
       ...added.map((a, i) => ({
         ...a,
@@ -71,8 +90,25 @@ export function AppProvider({ children }) {
         resent: !!resent[a.id],
       })),
     ],
-    [availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
+    [profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
   )
+
+  const offerKey = `${datesLocked}-${selectedPackage}`
+  const approval = packageSent && approvedFor?.key === offerKey ? 'approved' : null
+  const undoLeft = approval ? Math.max(0, Math.ceil(UNDO_MINUTES - (now - approvedFor.at) / 60000)) : 0
+  const setApproval = useCallback(
+    (v) => {
+      setNow(Date.now())
+      setApprovedFor(v ? { key: offerKey, at: Date.now() } : null)
+    },
+    [offerKey],
+  )
+  // Count the undo window down, then stop offering it (audit fix C3).
+  useEffect(() => {
+    if (!approval || undoLeft === 0) return
+    const t = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(t)
+  }, [approval, undoLeft])
 
   const stats = useMemo(() => {
     const total = travelers.length
@@ -81,13 +117,13 @@ export function AppProvider({ children }) {
     const budgetDone = travelers.filter((t) => t.budget === 'done').length
     const budgetSkipped = travelers.filter((t) => t.budget === 'skipped').length
     const flight = travelers.filter((t) => t.flight).length
-    const approved = packageSent || approval ? 2 + (approval === 'approved' ? 1 : 0) : 0
+    const approved = packageSent ? 2 + (approval ? 1 : 0) : 0
     const heat = windows.map((w) => {
       const c = { yes: 0, maybe: 0, no: 0, none: 0 }
       travelers.forEach((t) => c[t.availability?.[w.id] || 'none']++)
       const cheapest = Math.min(...windows.map((x) => x.price))
       const fit = Math.min(10, Math.round(((c.yes * 2 + c.maybe) / (total * 2)) * 10 + (w.price === cheapest ? 2 : w.price < 600 ? 1 : 0)))
-      return { ...w, counts: c, match: Math.round(((c.yes + c.maybe) / total) * 100), fit }
+      return { ...w, tier: priceTier(w.price), counts: c, match: Math.round(((c.yes + c.maybe) / total) * 100), fit }
     })
     const best = [...heat].sort((a, b) => b.fit - a.fit || b.counts.yes - a.counts.yes)[0]
     const planning = Math.round(((joined + dates + budgetDone + budgetSkipped + flight) / (total * 4)) * 100)
@@ -95,10 +131,52 @@ export function AppProvider({ children }) {
   }, [travelers, packageSent, approval])
 
   const lockedWindow = datesLocked ? stats.heat.find((w) => w.id === datesLocked) : null
-  const trip = useMemo(() => ({ ...tripData, name: draft.name.trim() || tripData.name }), [draft.name])
+  // Before dates are locked there are only options, so no screen may name a date as decided.
+  const trip = useMemo(
+    () => ({
+      ...tripData,
+      name: draft.name.trim() || tripData.name,
+      dates: lockedWindow ? lockedWindow.short : `${windows.length} date options`,
+      datesLong: lockedWindow ? lockedWindow.label : `${windows.length} date options, Mar to Apr 2026`,
+    }),
+    [draft.name, lockedWindow],
+  )
+
+  // Fares move with the chosen dates. Only the tier leaves this function for organizers.
+  const fareShift = (lockedWindow?.price ?? windows[0].price) - windows[0].price
+  const packages = useMemo(
+    () => basePackages.map((p) => ({ ...p, tier: priceTier(p.avg + fareShift), rank: p.match - p.overBudget * 10 })),
+    [fareShift],
+  )
+
+  // The traveler's own flight in whichever package was sent, for whichever dates were locked.
+  const myFlight = useMemo(() => {
+    const start = (lockedWindow || windows[0]).start
+    const own = selectedPackage === 'C' ? myFlightInC : { ...baseFlight, departs: baseFlight.from.time, arrives: baseFlight.to.time }
+    const others = packages
+      .find((p) => p.id === selectedPackage)
+      .flights.filter((f) => f.who !== 'marcus')
+      .map((f) => ({ ...people.find((p) => p.id === f.who), hour: hourOf(f.arrives) }))
+      .sort((a, b) => a.hour - b.hour)
+    const first = others[0].hour
+    const last = others.at(-1).hour
+    const hour = hourOf(own.arrives)
+    return {
+      ...baseFlight,
+      traveler: profile.name.trim() || baseFlight.traveler,
+      airline: own.airline, number: own.number, duration: own.duration, stops: own.stops, via: own.via,
+      cost: own.cost + fareShift,
+      from: { ...baseFlight.from, time: own.departs, date: day(start) },
+      to: { ...baseFlight.to, time: own.arrives, date: day(start, 1) },
+      arrivalHour: hour,
+      others,
+      waitMin: Math.round(Math.max(0, first - hour, hour - last) * 60),
+      groupWindow: { start: first, end: last, label: `${clock(first)}–${clock(last)} AM` },
+    }
+  }, [lockedWindow, selectedPackage, packages, fareShift, profile.name])
 
   const value = {
-    trip, travelers, stats, packages,
+    trip, travelers, stats, packages, myFlight, undoLeft,
     profile, setProfile, availability, setAvailability, budget, setBudget, prefs, setPrefs, approval, setApproval,
     draft, setDraft, datesLocked, setDatesLocked, lockedWindow, selectedPackage, setSelectedPackage,
     packageSent, setPackageSent, autoRemind, setAutoRemind, resent, setResent, nudged, setNudged,
