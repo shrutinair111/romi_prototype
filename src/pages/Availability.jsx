@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
+import { usePreviewState } from '../components/states.jsx'
 import { Button, Note } from '../components/ui.jsx'
 import { windows } from '../data.js'
 import { useTraveler } from '../state.jsx'
@@ -11,8 +12,10 @@ const OPTIONS = [
 ]
 
 export default function Availability() {
-  const { availability, setAvailability, stats, log, notify } = useTraveler()
+  const { availability: saved, setAvailability, stats, log, notify } = useTraveler()
   const navigate = useNavigate()
+  const preview = usePreviewState()
+  const availability = preview === 'empty' ? {} : preview === 'success' ? { A: 'yes', B: 'maybe', C: 'no' } : saved
   const answered = windows.filter((w) => availability[w.id]).length
   const missing = windows.filter((w) => !availability[w.id]).map((w) => `Window ${w.id}`)
 
@@ -31,11 +34,12 @@ export default function Availability() {
         <>
           <p className="action-bar__status" aria-live="polite">
             You've answered <strong>{answered} of {windows.length} windows</strong>.
+            {missing.length === 0 && ' You\'re all set.'}
             {missing.length > 0 && ` ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} still blank, you can submit now and answer later.`}
           </p>
           <div className="action-bar__buttons">
             <Button to="/join" variant="secondary">Back</Button>
-            <Button onClick={submit}>Submit and continue</Button>
+            <Button onClick={submit} disabled={answered === 0}>Submit and continue</Button>
           </div>
         </>
       }

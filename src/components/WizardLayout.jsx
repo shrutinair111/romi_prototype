@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useApp } from '../state.jsx'
+import { ErrorState, LoadingState, usePreviewState } from './states.jsx'
 import { Logo } from './ui.jsx'
 
 export const WIZARD = [
@@ -16,6 +17,12 @@ export const WIZARD = [
  */
 export default function WizardLayout({ step, onNext, nextLabel = 'Continue', aside, children }) {
   const { notify } = useApp()
+  const preview = usePreviewState()
+  const blocked = preview === 'loading' || preview === 'error'
+  if (blocked) {
+    children = preview === 'loading' ? <LoadingState heading={WIZARD[step].label} what="your draft" /> : <ErrorState asTitle heading="We couldn't open your draft" />
+    aside = null
+  }
   const back = step === 0 ? '/' : WIZARD[step - 1].to
   const next = (
     <button type="button" className="btn btn--primary" onClick={onNext}>
@@ -121,7 +128,7 @@ export default function WizardLayout({ step, onNext, nextLabel = 'Continue', asi
           {aside && <aside className="content__aside">{aside}</aside>}
         </div>
 
-        <div className="action-bar">
+        {!blocked && <div className="action-bar">
           <p className="action-bar__status">
             Step {step + 1} of 4 · Your draft saves automatically
           </p>
@@ -129,7 +136,7 @@ export default function WizardLayout({ step, onNext, nextLabel = 'Continue', asi
             <Link to={back} className="btn btn--secondary">Back</Link>
             {next}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   )

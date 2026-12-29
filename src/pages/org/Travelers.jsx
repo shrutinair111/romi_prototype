@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
+import { EmptyState } from '../../components/states.jsx'
 import { Avatar, Button, Dialog, ErrorText, Switch, listNames } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 import { copyText } from './NewTravelers.jsx'
@@ -148,7 +149,11 @@ export default function Travelers() {
         </section>
       )}
 
-      <div className="table-card">
+      {travelers.length === 1 ? (
+        <EmptyState title="It's just you so far" action={<Button onClick={() => setAdding(true)}>Add your first traveler</Button>}>
+          Share the trip link in your group chat, or add people one by one. They don't need an account.
+        </EmptyState>
+      ) : <div className="table-card">
         <table className="people-table">
           <caption className="sr-only">Travelers and what each one still needs to do</caption>
           <thead>
@@ -202,7 +207,7 @@ export default function Travelers() {
             })}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       <NudgeDialog people={nudgeFor} onClose={closeNudge} />
       <AddTravelerDialog open={adding} onClose={closeAdd} />

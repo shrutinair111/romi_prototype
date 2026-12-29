@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useApp } from '../state.jsx'
+import { ErrorState, LoadingState, usePreviewState } from './states.jsx'
 import { Logo, Note } from './ui.jsx'
 
 const STEPS = [
@@ -43,6 +44,11 @@ function Stepper({ current }) {
  */
 export default function Layout({ step, progress, backTo, title, actions, children, aside }) {
   const { trip } = useApp()
+  const preview = usePreviewState()
+  if (preview === 'loading' || preview === 'error') {
+    children = preview === 'loading' ? <LoadingState heading={isNaN(step) ? 'Your flight' : STEPS[step].label} /> : <ErrorState asTitle heading="We couldn't load your trip" />
+    actions = aside = null
+  }
   const isStep = typeof step === 'number'
   return (
     <div className="shell">

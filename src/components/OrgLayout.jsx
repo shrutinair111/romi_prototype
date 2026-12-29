@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { otherTrips } from '../data.js'
 import { useApp } from '../state.jsx'
 import { Icon } from './icons.jsx'
+import { ErrorState, LoadingState, usePreviewState } from './states.jsx'
 import { Logo } from './ui.jsx'
 
 /**
@@ -10,6 +11,13 @@ import { Logo } from './ui.jsx'
  */
 export default function OrgLayout({ title, lede, badge, actions, primary, hero, children, aside }) {
   const { trip, stats, travelers } = useApp()
+  const preview = usePreviewState()
+  const blocked = preview === 'loading' || preview === 'error'
+  if (blocked) {
+    // Title and navigation stay put, so people can still move around.
+    children = preview === 'loading' ? <LoadingState what={title} /> : <ErrorState heading="We couldn't load this part of your trip" />
+    lede = badge = actions = primary = aside = null
+  }
   const pending = travelers.filter((t) => !t.you && (t.joined !== 'yes' || t.budget === 'pending' || !t.flight)).length
   const nav = [
     { to: '/trip', label: 'Overview', icon: 'overview', end: true },

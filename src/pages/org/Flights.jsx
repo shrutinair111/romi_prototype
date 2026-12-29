@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import OrgLayout from '../../components/OrgLayout.jsx'
+import { EmptyState } from '../../components/states.jsx'
 import { Avatar, Button, InfoTip, focusOn } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 
@@ -68,16 +69,20 @@ export default function Flights() {
   const [expanded, setExpanded] = useState({})
   const [adjust, setAdjust] = useState({})
   const [within, setWithin] = useState('2')
+  const [search, setSearch] = useState(null) // null | 'loading' | 'none'
+  const searchAgain = () => {
+    if (search === 'loading') return
+    setSearch('loading')
+    setTimeout(() => setSearch('none'), 1200)
+  }
   const changes = Object.values(adjust).filter(Boolean).length
 
   if (!datesLocked) {
     return (
       <OrgLayout title="Flights">
-        <div className="state">
-          <h2 className="h3">Lock your dates first</h2>
-          <p>Romi compares flights once the group has dates. {stats.dates} of {stats.total} travelers have answered so far.</p>
-          <Button to="/trip/dates">Go to dates</Button>
-        </div>
+        <EmptyState title="Lock your dates first" action={<Button to="/trip/dates">Go to dates</Button>}>
+          Romi compares flights once the group has dates. {stats.dates} of {stats.total} travelers have answered so far.
+        </EmptyState>
       </OrgLayout>
     )
   }
@@ -111,10 +116,10 @@ export default function Flights() {
     >
       {packageSent && (
         <section className="sent" aria-labelledby="sent-title">
-          <h2 id="sent-title" className="h3" tabIndex={-1}>Package {selectedPackage} is with the group</h2>
-          <p><strong className="big-num">{stats.approved}</strong> of {stats.total} have approved. Romi books once everyone signs off.</p>
+          <h2 id="sent-title" className="h3" tabIndex={-1}>{stats.approved === stats.total ? `Everyone approved Package ${selectedPackage}` : `Package ${selectedPackage} is with the group`}</h2>
+          <p><strong className="big-num">{stats.approved}</strong> of {stats.total} have approved. {stats.approved === stats.total ? 'Ready to book.' : 'Romi books once everyone signs off.'}</p>
           <span className="mini-bar mini-bar--light" aria-hidden="true"><span style={{ width: `${(stats.approved / stats.total) * 100}%` }} /></span>
-          <p className="small">Need someone to move faster? <Link to="/trip/travelers" className="link">Go to travelers</Link></p>
+          {stats.approved < stats.total && <p className="small">Need someone to move faster? <Link to="/trip/travelers" className="link">Go to travelers</Link></p>}
         </section>
       )}
 
@@ -169,23 +174,20 @@ export default function Flights() {
         <h2 id="adjust-title" className="h3">Nothing quite right?</h2>
         <div className="chip-row">
           {ADJUST.map((a) => (
-            <button key={a} type="button" className="toggle-chip" aria-pressed={!!adjust[a]} onClick={() => setAdjust({ ...adjust, [a]: !adjust[a] })}>
+            <button key={a} type="button" className="toggle-chip" aria-pressed={!!adjust[a]} onClick={() => { setAdjust({ ...adjust, [a]: !adjust[a] }); setSearch(null) }}>
               {a}
             </button>
           ))}
         </div>
         {changes > 0 && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              notify('No other packages in the sample data match. These 3 are the full set.')
-              setAdjust({})
-              focusOn('adjust-title')
-            }}
-          >
-            Search again with {changes} change{changes > 1 ? 's' : ''}
+          <Button variant="secondary" aria-disabled={search === 'loading'} onClick={searchAgain}>
+            {search === 'loading' ? 'Searching' : `Search again with ${changes} change${changes > 1 ? 's' : ''}`}
           </Button>
         )}
+        <p role="status" className="small">
+          {search === 'loading' && 'Checking the sample flights.'}
+          {search === 'none' && 'No other packages in the sample data match. These 3 are the full set.'}
+        </p>
       </section>
     </OrgLayout>
   )

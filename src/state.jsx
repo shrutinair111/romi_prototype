@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { usePreviewState } from './components/states.jsx'
 import { initialActivity, myFlight as baseFlight, myFlightInC, packages as basePackages, people, priceTier, trip as tripData, windows } from './data.js'
 
 export const UNDO_MINUTES = 10
@@ -25,6 +27,8 @@ const AppContext = createContext(null)
  * so answering availability as Marcus changes the counts Alex sees on the heatmap.
  */
 export function AppProvider({ children }) {
+  const preview = usePreviewState()
+  const { pathname } = useLocation()
   // ----- Traveler (Marcus) -----
   const [profile, setProfile] = useState({ name: 'Marcus Bell', contact: 'marcus.b@email.com' })
   const [availability, setAvailability] = useState({ A: 'yes', C: 'maybe' })
@@ -35,6 +39,8 @@ export function AppProvider({ children }) {
   const [now, setNow] = useState(() => Date.now())
 
   // ----- Organizer (Alex) -----
+  // Opening the approval link directly means Alex has already sent a flight.
+  const [opensOnApprove] = useState(pathname === '/approve')
   const [draft, setDraft] = useState({
     name: tripData.name,
     destination: tripData.destination,
@@ -52,9 +58,9 @@ export function AppProvider({ children }) {
     ],
     tools: { dates: true, flights: true, budget: true },
   })
-  const [datesLocked, setDatesLocked] = useState(false)
+  const [lockedState, setDatesLocked] = useState(opensOnApprove ? 'A' : false)
   const [selectedPackage, setSelectedPackage] = useState('A')
-  const [packageSent, setPackageSent] = useState(false)
+  const [sentState, setPackageSent] = useState(opensOnApprove)
   const [autoRemind, setAutoRemind] = useState(true)
   const [resent, setResent] = useState({})
   const [nudged, setNudged] = useState({})
@@ -67,9 +73,16 @@ export function AppProvider({ children }) {
   const dismissToast = useCallback(() => setToast(null), [])
   const log = useCallback((who, text) => setActivity((a) => [{ id: String(Date.now()), who, text, when: 'Just now' }, ...a]), [])
 
+  // Preview states change what screens read, never what is stored, so leaving one restores live data.
+  const allDone = preview === 'success' && pathname.startsWith('/trip')
+  const nobody = preview === 'empty' && pathname.startsWith('/trip')
+  const approvedPreview = preview === 'success' && pathname === '/approve'
+  const datesLocked = (allDone && pathname !== '/trip/dates') || approvedPreview ? lockedState || 'A' : nobody ? false : lockedState
+  const packageSent = (allDone && pathname !== '/trip/dates') || approvedPreview || (!nobody && sentState)
+
   // Travelers with Marcus's live status merged in.
-  const travelers = useMemo(
-    () => [
+  const travelers = useMemo(() => {
+    const live = [
       ...people.map((p) => {
         if (p.id !== 'marcus') return { ...p, nudged: !!nudged[p.id], resent: !!resent[p.id] }
         const budgetState = budget.saved ? 'done' : budget.skipped ? 'skipped' : 'pending'
@@ -89,13 +102,17 @@ export function AppProvider({ children }) {
         nudged: !!nudged[a.id],
         resent: !!resent[a.id],
       })),
-    ],
-    [profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
+    ]
+    if (nobody) return pathname === '/trip/dates' ? live.map((t) => ({ ...t, availability: {} })) : live.filter((t) => t.you)
+    if (allDone) return live.map((t) => ({ ...t, joined: 'yes', availability: { A: 'yes', B: 'maybe', C: 'maybe', ...t.availability }, budget: 'done', flight: true, note: 'All set' }))
+    return live
+  },
+    [nobody, allDone, pathname, profile, availability, budget.saved, budget.skipped, prefs.saved, nudged, resent, added],
   )
 
   const offerKey = `${datesLocked}-${selectedPackage}`
-  const approval = packageSent && approvedFor?.key === offerKey ? 'approved' : null
-  const undoLeft = approval ? Math.max(0, Math.ceil(UNDO_MINUTES - (now - approvedFor.at) / 60000)) : 0
+  const approval = approvedPreview || (packageSent && approvedFor?.key === offerKey) ? 'approved' : null
+  const undoLeft = approval && approvedFor ? Math.max(0, Math.ceil(UNDO_MINUTES - (now - approvedFor.at) / 60000)) : 0
   const setApproval = useCallback(
     (v) => {
       setNow(Date.now())
@@ -117,7 +134,7 @@ export function AppProvider({ children }) {
     const budgetDone = travelers.filter((t) => t.budget === 'done').length
     const budgetSkipped = travelers.filter((t) => t.budget === 'skipped').length
     const flight = travelers.filter((t) => t.flight).length
-    const approved = packageSent ? 2 + (approval ? 1 : 0) : 0
+    const approved = allDone ? total : packageSent ? 2 + (approval ? 1 : 0) : 0
     const heat = windows.map((w) => {
       const c = { yes: 0, maybe: 0, no: 0, none: 0 }
       travelers.forEach((t) => c[t.availability?.[w.id] || 'none']++)
@@ -128,7 +145,7 @@ export function AppProvider({ children }) {
     const best = [...heat].sort((a, b) => b.fit - a.fit || b.counts.yes - a.counts.yes)[0]
     const planning = Math.round(((joined + dates + budgetDone + budgetSkipped + flight) / (total * 4)) * 100)
     return { total, joined, dates, budgetDone, budgetSkipped, flight, approved, heat, best, planning }
-  }, [travelers, packageSent, approval])
+  }, [travelers, packageSent, approval, allDone])
 
   const lockedWindow = datesLocked ? stats.heat.find((w) => w.id === datesLocked) : null
   // Before dates are locked there are only options, so no screen may name a date as decided.
@@ -175,7 +192,14 @@ export function AppProvider({ children }) {
     }
   }, [lockedWindow, selectedPackage, packages, fareShift, profile.name])
 
+  // Jump the shared story to the moment a flight is with the group. Used by the screen index.
+  const playToApproval = useCallback(() => {
+    setDatesLocked((d) => d || 'A')
+    setPackageSent(true)
+  }, [])
+
   const value = {
+    playToApproval,
     trip, travelers, stats, packages, myFlight, undoLeft,
     profile, setProfile, availability, setAvailability, budget, setBudget, prefs, setPrefs, approval, setApproval,
     draft, setDraft, datesLocked, setDatesLocked, lockedWindow, selectedPackage, setSelectedPackage,

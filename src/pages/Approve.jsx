@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Icon } from '../components/icons.jsx'
 import Layout from '../components/Layout.jsx'
+import { EmptyState, usePreviewState } from '../components/states.jsx'
 import { Button, Dialog, focusOn } from '../components/ui.jsx'
 import { useTraveler } from '../state.jsx'
 
@@ -89,7 +90,8 @@ function BoardingPass() {
 }
 
 export default function Approve() {
-  const { approval, setApproval, undoLeft, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
+  const { approval, setApproval, undoLeft, packageSent, playToApproval, prefs, selectedPackage, stats, myFlight: f, notify, log, trip } = useTraveler()
+  const waiting = usePreviewState() === 'empty' || !packageSent
   const [mode, setMode] = useState(null) // null | 'note'
   const [note, setNote] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -112,6 +114,17 @@ export default function Approve() {
     focusOn('approved-title')
   }
 
+  if (waiting) {
+    return (
+      <Layout title={trip.name}>
+        <h1>{prefs.saved ? "You're all set" : 'No flight to review yet'}</h1>
+        <EmptyState title="Alex is choosing with everyone's answers" action={<Button variant="secondary" to="/approve" onClick={() => { playToApproval(); focusOn('your-flight') }}>Prototype shortcut: skip to your flight</Button>}>
+          You don't need to do anything. Romi sends your flight here when Alex picks one, and nothing is booked until you approve it.
+        </EmptyState>
+      </Layout>
+    )
+  }
+
   return (
     <Layout
       actions={
@@ -132,7 +145,7 @@ export default function Approve() {
       }
       progress={{ done: approvedCount, total: trip.travelerCount, label: 'have approved their flight' }}
     >
-      <h1>Your flight to Barcelona</h1>
+      <h1 id="your-flight">Your flight to Barcelona</h1>
 
       <div className="banner">
         <span className="avatar" style={{ background: '#4A7A86' }} aria-hidden="true">A</span>

@@ -1,3 +1,4 @@
+import { usePreviewState } from '../../components/states.jsx'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorText, Logo } from '../../components/ui.jsx'
@@ -13,7 +14,7 @@ const ICONS = {
 // TM-01 · Welcome / entry. One way to start a trip, one way to join one (audit fix M6).
 export default function Welcome() {
   const [code, setCode] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(usePreviewState() === 'error' ? "We couldn't find that trip. Check the code with your organizer." : '')
   const navigate = useNavigate()
 
   const join = (e) => {

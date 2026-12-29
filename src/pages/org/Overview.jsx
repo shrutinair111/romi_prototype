@@ -20,6 +20,7 @@ export function personStates(t) {
 
 export function ActivityFeed() {
   const { activity, travelers } = useApp()
+  if (travelers.length === 1) return <p className="muted small">Nothing yet. Answers and approvals show up here.</p>
   return (
     <ul className="activity">
       {activity.slice(0, 5).map((a) => {
@@ -60,7 +61,9 @@ export default function Overview() {
     notify(`Invite re-sent to ${first(t)} by text message.`)
   }
 
-  const next = !datesLocked
+  const next = travelers.length === 1
+    ? { title: 'Invite your group', body: 'Add at least one person and Romi starts collecting dates.', action: <Button to="/trip/travelers">Add travelers</Button> }
+    : !datesLocked
     ? { title: 'Lock your trip dates', body: `${stats.dates} of ${stats.total} have answered. Romi suggests ${stats.best.short}.`, action: <Button to="/trip/dates">Choose the dates</Button> }
     : !packageSent
       ? { title: 'Pick a flight package', body: `Romi compared 3 for ${lockedWindow.short}. Your pick goes to the group for approval.`, action: <Button to="/trip/flights">Compare packages</Button> }

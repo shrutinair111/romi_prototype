@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import NudgeDialog from '../../components/NudgeDialog.jsx'
 import OrgLayout from '../../components/OrgLayout.jsx'
+import { EmptyState } from '../../components/states.jsx'
 import { Button, Dialog, InfoTip, SeatBar, countsText, focusOn, listNames } from '../../components/ui.jsx'
 import { useApp } from '../../state.jsx'
 
@@ -75,6 +76,17 @@ export default function Dates() {
             <p className="window-pick__counts small">{countsText(lockedWindow.counts)}</p>
           </div>
         </section>
+      </OrgLayout>
+    )
+  }
+
+  if (stats.dates === 0) {
+    return (
+      <OrgLayout title="Choose the dates">
+        <EmptyState title="No answers yet" action={<Button onClick={() => setNudgeFor(noReply.filter((t) => !t.you))}>Remind everyone</Button>}>
+          Date options appear here ranked by group fit as soon as the first person answers. It takes them about 30 seconds.
+        </EmptyState>
+        <NudgeDialog people={nudgeFor} onClose={closeNudge} />
       </OrgLayout>
     )
   }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ErrorState, LoadingState, usePreviewState } from '../components/states.jsx'
 import { ErrorText, Logo } from '../components/ui.jsx'
 import { useApp } from '../state.jsx'
 
@@ -18,7 +19,8 @@ function validate({ name, contact }) {
 
 export default function Join() {
   const { profile, setProfile, trip } = useApp()
-  const [form, setForm] = useState(profile)
+  const preview = usePreviewState()
+  const [form, setForm] = useState(preview === 'empty' ? { name: '', contact: '' } : profile)
   const [errors, setErrors] = useState({})
   const navigate = useNavigate()
 
@@ -32,6 +34,16 @@ export default function Join() {
     }
     setProfile(form)
     navigate('/availability')
+  }
+
+  if (preview === 'loading' || preview === 'error') {
+    return (
+      <div className="join-page">
+        <main id="main" className="join-card">
+          {preview === 'loading' ? <LoadingState heading="Finding your trip" what="your invite" /> : <ErrorState asTitle heading="We couldn't open this invite" />}
+        </main>
+      </div>
+    )
   }
 
   return (

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { PreviewBar } from './components/states.jsx'
 import { Toast } from './components/ui.jsx'
 import { AppProvider, useApp } from './state.jsx'
 import Join from './pages/Join.jsx'
@@ -78,6 +79,7 @@ export default function App() {
     <AppProvider>
       <SkipLink />
       <RouteFocus />
+      <PreviewBar />
       <Routes>
         <Route path="/" element={<Welcome />} />
         <Route path="/new/basics" element={<NewBasics />} />
