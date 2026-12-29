@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout.jsx'
-import { Button, Note } from '../components/ui.jsx'
-import { breakdown, budgetLimits, presets } from '../data.js'
+import { Button, Note, focusOn } from '../components/ui.jsx'
+import { budgetRows, moveCategory, typicalSplit } from '../budget.js'
+import { budgetLimits, presets } from '../data.js'
 import { useApp } from '../state.jsx'
 
 const fmt = (n) => `$${n.toLocaleString('en-US')}`
@@ -10,25 +11,23 @@ const round10 = (n) => Math.round(n / 10) * 10
 export default function Budget() {
   const { budget, setBudget, stats, log, notify } = useApp()
   const navigate = useNavigate()
-  const { min, max, step } = budgetLimits
+  const { min, max, step, gap } = budgetLimits
   const pct = (v) => ((v - min) / (max - min)) * 100
   const noLimit = budget.preset === 'flexible'
 
   // Dragging a slider always switches to a custom range (audit fix H7):
   // the preset and the slider can never disagree.
-  const setMin = (v) => setBudget({ ...budget, min: Math.min(v, budget.max - step), preset: 'custom' })
-  const setMax = (v) => setBudget({ ...budget, max: Math.max(v, budget.min + step), preset: 'custom' })
+  const setMin = (v) => setBudget({ ...budget, min: Math.min(v, budget.max - gap), preset: 'custom' })
+  const setMax = (v) => setBudget({ ...budget, max: Math.max(v, budget.min + gap), preset: 'custom' })
   const pickPreset = (p) => setBudget({ ...budget, min: p.min, max: p.max, preset: p.id })
   const presetLabel = presets.find((p) => p.id === budget.preset)?.label
 
-  // The estimate is the traveler's own range split by typical Barcelona-in-March shares,
-  // so it moves with the slider. Bars show each category against the largest possible budget.
-  const rows = breakdown.map((b) => {
-    const low = round10(budget.min * b.share)
-    const high = round10(budget.max * b.share)
-    const mid = (low + high) / 2
-    return { ...b, low, high, fill: Math.max(4, (mid / (max * b.share)) * 100) }
-  })
+  // Works both ways: the range at the top scales every category, and moving one
+  // category changes the total. All four share one scale, so their bars compare.
+  const rows = budgetRows(budget)
+  const scale = Math.max(1500, ...rows.map((r) => r.high))
+  const customSplit = budget.split !== typicalSplit
+  const atLimit = !noLimit && budget.max >= max
   const label = (r) => (noLimit ? `${fmt(r.low)}+` : `${fmt(r.low)}–${fmt(r.high).slice(1)}`)
 
   const save = () => {
@@ -137,28 +136,45 @@ export default function Budget() {
 
       <section aria-labelledby="bd-label">
         <div className="split-head">
-          <h2 id="bd-label" className="eyebrow">Estimated breakdown</h2>
+          <h2 id="bd-label" className="h3">Where it goes</h2>
           <p className="muted small">Barcelona, March 2026</p>
         </div>
+        <p className="muted small">Drag any category to change it. Your total follows.</p>
         <ul className="breakdown">
           {rows.map((r) => (
             <li key={r.id}>
-              <span className="breakdown__name">
-                <span>
-                  <strong>{r.label}</strong>
-                  {r.sub && <span className="muted small block">{r.sub}</span>}
-                </span>
+              <span id={`bd-${r.id}`} className="breakdown__name">
+                <strong>{r.label}</strong>
+                {r.sub && <span className="muted small block">{r.sub}</span>}
               </span>
-              <span className="breakdown__bar" aria-hidden="true">
-                <span style={{ width: `${r.fill}%` }} />
-              </span>
-              <strong>{label(r)}</strong>
+              <input
+                type="range"
+                className="range"
+                min={0}
+                max={scale}
+                step={step}
+                value={r.high}
+                style={{ '--fill': r.high / scale }}
+                onChange={(e) => setBudget(moveCategory(budget, r.id, Number(e.target.value)))}
+                aria-labelledby={`bd-${r.id}`}
+                aria-valuetext={`${fmt(r.low)} to ${fmt(r.high)}`}
+              />
+              <strong className="breakdown__amount">{label(r)}</strong>
             </li>
           ))}
+          <li className="breakdown__total">
+            <strong>Total</strong>
+            <strong>{noLimit ? 'No limit' : `${fmt(budget.min)}–${fmt(budget.max).slice(1)}`}</strong>
+          </li>
         </ul>
-        <p className="muted small">
-          Based on your range and typical costs for Barcelona in March. Updates as you move the slider.
-        </p>
+        <div className="split-head breakdown__foot">
+          <p className="muted small" role="status">
+            {atLimit ? `You've reached the ${fmt(max)} maximum. Lower another category to make room.` : customSplit ? 'Using your own split.' : 'Starts from what this trip typically costs.'}
+          </p>
+          {customSplit && (
+            <Button variant="ghost" onClick={() => { setBudget({ ...budget, split: typicalSplit }); focusOn('bd-label') }}>Reset to typical split</Button>
+          )}
+        </div>
       </section>
     </Layout>
   )

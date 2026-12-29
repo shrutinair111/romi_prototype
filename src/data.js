@@ -45,10 +45,10 @@ export const presets = [
   { id: 'flexible', label: 'Flexible', min: 200, max: 2500, note: 'No limit' },
 ]
 
-export const budgetLimits = { min: 200, max: 2500, step: 50 }
+export const budgetLimits = { min: 200, max: 2500, step: 10, gap: 50 }
 
 // Share of a traveler's total budget each category typically takes in Barcelona in March.
-// The breakdown on the budget screen is computed from the traveler's own range.
+// This is only the starting split. The traveler can change any category.
 export const breakdown = [
   { id: 'flights', label: 'Flights', share: 0.45 },
   { id: 'stay', label: 'Accommodation', sub: 'per person, shared', share: 0.28 },

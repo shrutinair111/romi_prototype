@@ -68,6 +68,31 @@ await test('Flow B: join, answer, and the organizer counts update', async (p) =>
   assert.match(await text(p), /Sam Lee/)
 })
 
+await test('Budget: moving one category changes only that one and the total', async (p) => {
+  await p.goto(`${URL_}/budget`)
+  const amounts = () => p.locator('.breakdown__amount').allInnerTexts()
+  const highs = async () => (await amounts()).map((t) => Number(t.split('–')[1].replace(',', '')))
+  const total = async () => Number((await p.locator('.range-card__value').innerText()).match(/([\d,]+)$/)[1].replace(',', ''))
+  const before = await highs()
+  assert.equal(before.reduce((a, b) => a + b), await total())
+  await p.getByRole('slider', { name: 'Flights' }).focus()
+  for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight')
+  const after = await highs()
+  assert.equal(after[0], before[0] + 50)
+  assert.deepEqual(after.slice(1), before.slice(1))
+  assert.equal(after.reduce((a, b) => a + b), await total())
+  await p.keyboard.press('End')
+  assert.ok((await total()) <= 2500)
+  for (const n of ['Flights', 'Accommodation per person, shared', 'Activities', 'Food & transit']) {
+    await p.getByRole('slider', { name: n }).focus()
+    await p.keyboard.press('Home')
+  }
+  assert.ok((await total()) >= 250)
+  assert.equal((await highs()).reduce((a, b) => a + b), await total())
+  await press(p, 'Reset to typical split')
+  assert.equal(await focusText(p), 'Where it goes')
+})
+
 await test('Flow C: lock, send Package B, approve, and every screen agrees', async (p) => {
   await p.goto(`${URL_}/trip/dates`)
   await press(p, /^Lock Mar/)

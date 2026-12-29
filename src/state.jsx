@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { usePreviewState } from './components/states.jsx'
+import { typicalSplit } from './budget.js'
 import { initialActivity, myFlight as baseFlight, myFlightInC, packages as basePackages, people, priceTier, trip as tripData, windows } from './data.js'
 
 export const UNDO_MINUTES = 10
@@ -32,7 +33,7 @@ export function AppProvider({ children }) {
   // ----- Traveler (Marcus) -----
   const [profile, setProfile] = useState({ name: 'Marcus Bell', contact: 'marcus.b@email.com' })
   const [availability, setAvailability] = useState({ A: 'yes', C: 'maybe' })
-  const [budget, setBudget] = useState({ min: 600, max: 1200, preset: 'custom', saved: false, skipped: false })
+  const [budget, setBudget] = useState({ min: 600, max: 1200, preset: 'custom', split: typicalSplit, saved: false, skipped: false })
   const [prefs, setPrefs] = useState({ airport: 'AUS', nearby: true, arrival: 'morning', checks: { noRedEye: true }, saved: false })
   // An approval belongs to the exact package and dates it was given for.
   // "This doesn't work for me": status is 'open' | 'kept' | 'exploring'. It belongs to one offer,
