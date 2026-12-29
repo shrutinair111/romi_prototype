@@ -39,33 +39,25 @@ export default function Join() {
       <div className="join-bg" aria-hidden="true" />
       <main id="main" className="join-card">
         <Link to="/" aria-label="Romi home" className="join-card__logo">
-          <Logo height={44} />
+          <Logo height={32} />
         </Link>
         <section className="trip-card" aria-labelledby="trip-title">
-          <p className="trip-card__invite">
-            <span className="pill pill--outline">Invited by</span>
-            <span className="avatar avatar--sm" style={{ background: AVATARS.Alex }} aria-hidden="true">A</span>
-            {trip.organizer}
-          </p>
+          <p className="small">{trip.organizer} invited you to</p>
           <h2 id="trip-title" className="trip-card__title">{trip.name}</h2>
-          <ul className="pills" aria-label="Trip details">
-            <li className="pill"><span aria-hidden="true">{trip.flag} </span>{trip.destination}</li>
-            <li className="pill"><span aria-hidden="true">📅 </span>{trip.dates} · {trip.nights} nights</li>
-          </ul>
+          <p className="small">{trip.destination} · {trip.dates} · {trip.nights} nights</p>
           <p className="trip-card__others">
             <span className="avatar-stack" aria-hidden="true">
               {trip.others.map((n) => (
                 <span key={n} className="avatar avatar--sm" style={{ background: AVATARS[n] }}>{n[0]}</span>
               ))}
             </span>
-            <span><strong>{trip.others.length} others</strong> joining: {trip.others.join(', ')}</span>
+            <span>{trip.others.slice(0, -1).join(', ')} and {trip.others.at(-1)}</span>
           </p>
         </section>
 
-        <h1 className="h2">Join this trip</h1>
-        <p className="lede">Tell us who you are. We'll ask for availability and preferences next.</p>
+        <h1 className="join-card__title">Join this trip</h1>
 
-        <form onSubmit={submit} noValidate className="stack">
+        <form onSubmit={submit} noValidate className="stack stack--sm">
           <div className="field">
             <label htmlFor="name" className="field__label">Your name</label>
             <input
@@ -97,12 +89,10 @@ export default function Join() {
               <p id="contact-hint" className="field__hint">No account or app download needed.</p>
             )}
           </div>
-          <button type="submit" className="btn btn--primary btn--block">Join trip →</button>
+          <button type="submit" className="btn btn--primary btn--block">Join trip</button>
         </form>
-        <p className="center muted">You'll be asked for availability and travel preferences next.</p>
-        <hr className="divider" />
-        <p className="center">
-          Already have a Romi account? <Link to="/" className="link">Sign in</Link>
+        <p className="center small">
+          Already have an account? <Link to="/" className="link">Sign in</Link>
         </p>
       </main>
     </div>
